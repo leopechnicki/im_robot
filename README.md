@@ -628,6 +628,31 @@ Every operation has 3–4 distinct phrasings that are randomly selected on each 
 | `onVerified` | `(token) => void`                 | —              | Callback on successful verification                              |
 | `onError`    | `(error) => void`                 | —              | Callback on failed verification                                  |
 
+### Theming (CSS custom properties)
+
+The widget styles read these custom properties. Set them on the widget element or any
+ancestor (they inherit into the web component's shadow root). With none set, the colours are
+exactly `getTheme('light' | 'dark')`.
+
+| Property                  | Default (light / dark)    | Used for                          |
+| ------------------------- | ------------------------- | --------------------------------- |
+| `--imrobot-bg`            | `#fafafa` / `#1a1a2e`     | widget background                 |
+| `--imrobot-border`        | `#d0d0d0` / `#333355`     | widget border                     |
+| `--imrobot-text`          | `#1a1a1a` / `#e0e0e0`     | text                              |
+| `--imrobot-muted`         | `#5B6275` / `#8888aa`     | secondary text                    |
+| `--imrobot-surface`       | `#f0f0f0` / `#16213e`     | challenge (code) background       |
+| `--imrobot-input-border`  | `#ccc` / `#444466`        | input border                      |
+| `--imrobot-input-bg`      | `#fff` / `#0f0f23`        | input background                  |
+| `--imrobot-accent`        | `#2563eb`                 | Verify button                     |
+| `--imrobot-accent-hover`  | `#1d4ed8`                 | Verify button hover               |
+| `--imrobot-success`       | `#16a34a` / `#22c55e`     | success message                   |
+| `--imrobot-danger`        | `#dc2626` / `#ef4444`     | error message                     |
+| `--imrobot-on-accent`     | `#fff`                    | text on the Verify button         |
+| `--imrobot-focus`         | the accent                | focus ring                        |
+| `--imrobot-radius`        | `10px`                    | corner radius                     |
+| `--imrobot-max-width`     | `420px` (`standard` size) | widget width (`compact` is 320px) |
+| `--imrobot-font-mono`     | system monospace stack    | challenge and input font          |
+
 ### Difficulty levels
 
 - **easy**: 2-3 simple operations (reverse, case, sort, length, slice_alternate, vowel_count, atbash)

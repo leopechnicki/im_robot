@@ -39,7 +39,7 @@ The ready-made router does not apply a timing gate. For one, use Step 3 instead 
 
 ## Step 3 (optional): Your own endpoints with the timing gate
 \`\`\`ts
-import { createVerifier, createTokenIssuer, requireAgent } from 'imrobot/server'
+import { ChallengeReplayGuard, createVerifier, createTokenIssuer, requireAgent } from 'imrobot/server'
 
 const secret = process.env.IMROBOT_SECRET!
 const verifier = createVerifier({
@@ -47,13 +47,15 @@ const verifier = createVerifier({
   minSolveMs: 50,     // faster: { valid: false, reason: 'too_fast' }
   maxSolveMs: 8_000,  // slower: { valid: false, reason: 'too_slow' }
   sha256: true,       // one real SHA-256 step in every pipeline
+  replayGuard: new ChallengeReplayGuard(), // a solved challenge cannot be re-submitted
 })
 const issuer = createTokenIssuer({ secret })
 
 app.get('/imrobot/challenge', async (req, res) => res.json(await verifier.generate()))
 app.post('/imrobot/verify', async (req, res) => {
-  const { challenge, answer, agentId = 'anonymous' } = req.body
-  const result = await verifier.verify(challenge, answer)
+  const { challenge, answer } = req.body
+  const agentId = typeof req.body.agentId === 'string' ? req.body.agentId.slice(0, 128) : 'anonymous'
+  const result = await verifier.verify(challenge, String(answer))
   if (!result.valid) return res.status(403).json({ error: result.reason })
   const proofToken = await issuer.issue({
     agentId,

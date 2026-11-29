@@ -19,6 +19,13 @@ describe('styles', () => {
     expect(theme.btnBg).toBe('#2563eb')
   })
 
+  it('the button hover colour differs from the button colour in both themes', () => {
+    for (const name of ['light', 'dark'] as const) {
+      const theme = getTheme(name)
+      expect(theme.btnHover).not.toBe(theme.btnBg)
+    }
+  })
+
   it('getStyles returns CSS string for light theme', () => {
     const css = getStyles('light')
     expect(css).toContain('.imrobot')

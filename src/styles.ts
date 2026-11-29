@@ -35,7 +35,7 @@ const dark: ThemeColors = {
   inputBorder: '#444466',
   inputBg: '#0f0f23',
   btnBg: '#2563eb',
-  btnHover: '#2563eb',
+  btnHover: '#1d4ed8',
   successColor: '#22c55e',
   errorColor: '#ef4444',
 }

@@ -179,7 +179,9 @@ export function initHero(): void {
     state = next
     const card = $('duel')
     if (card) card.dataset.state = next
-    widget?.toggleAttribute('data-idle', next === 'ready')
+    // Only the card clock counts outside a live round: the widget's own timer would keep
+    // running on the challenge it rotates to after a miss or a timeout.
+    widget?.toggleAttribute('data-idle', next === 'ready' || next === 'wrong' || next === 'timeout')
     const agentIdle = { variant: 'primary' as const, icon: 'i-bolt' }
     switch (next) {
       case 'ready':
@@ -273,6 +275,8 @@ export function initHero(): void {
   function onWrong() {
     if (agentRunning) return
     stopClock()
+    // Like a timeout: the round is over, the outer "Try again" is the only retry.
+    slot!.inert = true
     setState('wrong')
     hideChain()
     showToken(null)

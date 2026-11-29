@@ -35,15 +35,29 @@ type State = 'loading' | 'ready' | 'wrong' | 'right' | 'expired' | 'agent' | 'ag
 
 const OFFLINE = 'Image challenges are offline right now. The text challenge above still works.'
 
+const isDim = (n: unknown): boolean =>
+  Number.isInteger(n) && (n as number) > 0 && (n as number) <= 4096
+
+// The manifest is our own build input, but nothing from it reaches the DOM unchecked.
 const isEntry = (e: unknown): e is PoolEntry => {
   const x = e as PoolEntry
   return (
     !!x &&
     typeof x.file === 'string' &&
+    /^\/pool\/[0-9a-f]{12}\.webp$/.test(x.file) &&
     typeof x.question === 'string' &&
     typeof x.answer === 'string' &&
+    (x.acceptableAnswers === undefined ||
+      (Array.isArray(x.acceptableAnswers) &&
+        x.acceptableAnswers.every((a) => typeof a === 'string'))) &&
+    isDim(x.width) &&
+    isDim(x.height) &&
     !!x.recorded &&
-    typeof x.recorded.answer === 'string'
+    typeof x.recorded.answer === 'string' &&
+    typeof x.recorded.model === 'string' &&
+    typeof x.recorded.seconds === 'number' &&
+    Number.isFinite(x.recorded.seconds) &&
+    x.recorded.seconds >= 0
   )
 }
 
@@ -252,7 +266,7 @@ export async function startVision(section: HTMLElement, manifest: unknown): Prom
     recorded.hidden = false
     recorded.innerHTML =
       `Agent saw <strong>${escapeHtml(seen)}</strong> ` +
-      `<span class="recorded-tag">recorded: ${escapeHtml(entry.recorded.model)}, ${entry.recorded.seconds} s</span>`
+      `<span class="recorded-tag">recorded: ${escapeHtml(entry.recorded.model)}, ${escapeHtml(entry.recorded.seconds.toFixed(1))} s</span>`
 
     const pub = toPublicChallenge(c)
     const t0 = performance.now()

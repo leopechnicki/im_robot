@@ -30,7 +30,7 @@ New opt-in features, so the next release should be a minor (0.10.0).
 
 ### Changed
 
-- Widget default colours for WCAG AA contrast: light `textMuted` `#888` → `#5B6275`, dark button `#3b82f6` → `#2563eb`; colours are also exposed as `--imrobot-*` CSS custom properties in the widget styles.
+- Widget default colours for WCAG AA contrast: light `textMuted` `#888` → `#5B6275`, dark button `#3b82f6` → `#2563eb`; colours are also exposed as `--imrobot-*` CSS custom properties in the widget styles (listed in the README, "Theming"); dark button hover `#2563eb` → `#1d4ed8` so hover stays visible.
 - Widget: a disabled Verify button is drawn as a muted outlined button (surface background, muted text) instead of the accent at 50% opacity, which left white text on a pale accent in the light theme.
 - Widget: the answer row wraps on a narrow host: the input keeps at least 200 px and Verify drops below it at full width, instead of overflowing the widget border.
 - Widget footer text 11 px → 12 px (standard size; compact keeps its own smaller size).
