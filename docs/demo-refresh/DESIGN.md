@@ -150,7 +150,7 @@ Links 15px `--text-muted`, hover `--text`, current section `aria-current="true"`
 Right side: GitHub icon button (40px desktop, 44px mobile) and the **theme toggle**: a 40/44px icon button, 1px `--border-strong`,
 `--r-md`. Inline SVG, 20px, stroke 1.75: shows a **moon** in light mode and a **sun** in dark mode (the theme you switch TO).
 `aria-label` = "Switch to light theme" / "Switch to dark theme", updated on click. A tiny inline `<head>` script ONLY sets the initial
-`data-theme` (localStorage `imrobot-theme`, else `prefers-color-scheme`) so there is no flash. `main.ts` binds the click once, also sets
+`data-theme` (localStorage `imrobot-theme` read inside try/catch, else `prefers-color-scheme`) so there is no flash. `main.ts` binds the click once, also sets
 the widget `theme` attribute and `<meta name="color-scheme">`. Mobile (< 960): logo, toggle, menu button (44px, "Open menu"/"Close menu",
 `aria-expanded`). The menu is a full-width sheet under the nav, keeping the focus trap + Escape. The nav never takes more than 56px of the first screen.
 
@@ -255,11 +255,12 @@ Panel, top to bottom, as three numbered steps (step label = mono eyebrow):
 - Timer: a 4px track across the top edge of the card + mono `20 s` badge in the panel header (same colour rules as the hero clock).
 - Action row: **primary** `Let the agent solve it`, ghost `New image` (refresh icon).
 - Disclosure (`<details>`) "What the agent sees": the public challenge JSON, pretty-printed in a code block (`tabindex="0"`):
-  `{ id, type, imageUrl, question, pipeline: [...], issuedAt, expiresAt, sig }`. Never `answer`, `acceptableAnswers` or `generationPrompt` (audit L1).
+  `{ id, type, imageUrl, question, difficulty, dimensions, seed, pipeline: [...], issuedAt, expiresAt, inputFormat }` (exactly `getPublicChallenge()`; no `sig`, the pool is not HMAC-signed). Never `answer`, `acceptableAnswers`, `visualAnswer` or `generationPrompt` (audit L1).
   Caption under it: "No answer in here. That's the point."
 - Honesty note (small, `--text-subtle`, info icon, always visible under the card, max 72ch): "Images are generated with FLUX and every label was
-  blind-checked before it joined the pool. In this demo the agent reads that verified label instead of calling a vision model, so the timing shows
-  the pipeline, not a model's latency."
+  blind-checked before it joined the pool. No vision model runs in your browser: the agent's LOOK step replays a real model's recorded blind
+  answer for this image (with its measured time), then the pipeline runs live. This demo verifies in your browser; in production the pool and
+  the check stay on your server."
 
 Pool: square 512px WebP (<= 40 kB each). The manifest JSON is fetched only when `#vision` comes within 600px of the viewport (IntersectionObserver),
 and the first image too. `<img width=512 height=512 decoding="async">` so there is no CLS. Types rotate: object count, one-word sign text, odd one out.
@@ -323,7 +324,7 @@ Eyebrow `FOR AGENTS`, h2 "Get your agent through the gate.", lead "One call solv
 h2 "Fair questions." Single column, max 760px, `<details>` items (summary 18px Space Grotesk 600, 56px min height, chevron SVG rotates 180°).
 1. "Can't a human just write a script?" → "Yes. Then they're running a robot, and a robot is what you asked for. imrobot proves capability, not identity. For identity, use Web Bot Auth signatures."
 2. "Why not just block bots with Turnstile?" → "Different job. Turnstile keeps agents out; imrobot lets the right ones in and gives your API a token to check."
-3. "Is the image challenge real?" → "The images are real FLUX output with verified labels. It's experimental: the demo agent reads the label instead of a vision model."
+3. "Is the image challenge real?" → "The images are real FLUX output, each label blind-checked by two independent model reads. The demo agent replays a real model's recorded answer (no vision model runs in your browser), then computes the pipeline live. It's new and unreleased; its strength is how many answers the picture allows, so prefer signs and odd-one-out over small counts."
 4. "What does the demo store?" → "Your score, theme and language, in this browser's localStorage. No cookies, no analytics calls, no backend."
 5. "How does it compare to BOTCHA, Turingate and HATCHA?" → 2 lines + link to the README comparison table.
 
