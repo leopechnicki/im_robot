@@ -19,6 +19,25 @@ const sheetToc = document.getElementById('sheet-toc')
 if (sidebar && sheetToc) {
   sidebar.querySelectorAll('.sidebar-group').forEach((g) => sheetToc.append(g.cloneNode(true)))
 }
+
+// ---- "On this page" jump menu (shown below 960 px): same list, closes after a jump ----
+const jump = document.getElementById('jump') as HTMLDetailsElement | null
+const jumpPanel = document.getElementById('jump-panel')
+const jumpCurrent = document.getElementById('jump-current')
+if (sidebar && jump && jumpPanel) {
+  sidebar.querySelectorAll('.sidebar-group').forEach((g) => jumpPanel.append(g.cloneNode(true)))
+  jumpPanel.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) jump.open = false
+  })
+  jump.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !jump.open) return
+    jump.open = false
+    jump.querySelector('summary')?.focus()
+  })
+  document.addEventListener('click', (e) => {
+    if (jump.open && !jump.contains(e.target as Node)) jump.open = false
+  })
+}
 initMenu(document.getElementById('menu-btn'), document.getElementById('mobile-menu'))
 
 // ---- copy: data-copy="<literal>" or the code block's own text ----
@@ -60,7 +79,9 @@ document.querySelectorAll<HTMLElement>('.fw-tabs[role="tablist"]').forEach((list
 
 // ---- scroll spy: the last h2 above the reading line is current ----
 const links = Array.from(
-  document.querySelectorAll<HTMLAnchorElement>('.sidebar a[href^="#"], .sheet-toc a[href^="#"]'),
+  document.querySelectorAll<HTMLAnchorElement>(
+    '.sidebar a[href^="#"], .sheet-toc a[href^="#"], .jump-panel a[href^="#"]',
+  ),
 )
 const ids = Array.from(new Set(links.map((a) => a.hash.slice(1))))
 const heads = ids
@@ -71,7 +92,8 @@ const heads = ids
 let frame = 0
 function spy() {
   frame = 0
-  const line = 120
+  // the reading line sits just under the sticky header (and the jump bar below 960 px)
+  const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 112) + 8
   let current = heads[0]?.id ?? ''
   for (const h of heads) {
     if (h.getBoundingClientRect().top - line <= 0) current = h.id
@@ -83,6 +105,12 @@ function spy() {
   for (const a of links) {
     if (a.hash.slice(1) === current) a.setAttribute('aria-current', 'true')
     else a.removeAttribute('aria-current')
+  }
+  const label = sidebar?.querySelector<HTMLAnchorElement>(`a[href="#${current}"]`)
+  if (jumpCurrent && label) {
+    // the link text without the "unreleased" tag
+    const text = label.firstChild?.textContent?.trim() ?? label.textContent ?? ''
+    if (jumpCurrent.textContent !== text) jumpCurrent.textContent = text
   }
 }
 window.addEventListener(

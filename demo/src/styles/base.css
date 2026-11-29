@@ -96,11 +96,14 @@
   --syn-n: #9a4a00;
   --syn-f: #006b79;
   --nav-bg: rgba(255, 255, 255, 0.85);
-  --dots: rgba(11, 13, 20, 0.08);
-  --glow: rgba(0, 194, 219, 0.14);
+  --dots: rgba(11, 13, 20, 0.16);
+  --glow: rgba(0, 194, 219, 0.24);
   --card-shadow: 0 1px 2px rgba(11, 13, 20, 0.06), 0 8px 24px -8px rgba(11, 13, 20, 0.1);
-  --duel-shadow: 0 1px 2px rgba(11, 13, 20, 0.06), 0 24px 64px -24px rgba(0, 128, 143, 0.3);
-  --primary-glow: none;
+  /* Same identity as dark: a cyan edge ring and a cyan glow under the duel card. */
+  --duel-shadow:
+    0 0 0 1px rgba(0, 128, 143, 0.32), 0 1px 2px rgba(11, 13, 20, 0.06),
+    0 24px 72px -20px rgba(0, 160, 180, 0.42);
+  --primary-glow: 0 6px 20px -6px rgba(0, 128, 143, 0.55);
 }
 
 :root {
@@ -156,6 +159,10 @@ imrobot-widget {
   --imrobot-radius: var(--r-lg);
   --imrobot-font-mono: var(--font-mono);
   --imrobot-max-width: none;
+}
+/* Light: a defined, brand-tinted panel edge (the plain light border vanishes on white). */
+[data-theme='light'] imrobot-widget {
+  --imrobot-border: color-mix(in srgb, var(--accent-edge) 45%, var(--border));
 }
 
 /* ---------- reset ---------- */

@@ -1268,7 +1268,10 @@ details[open] > summary .chev {
     margin: var(--s-2) var(--s-3) var(--s-3);
   }
   .seg [role='radio'] {
-    height: 38px;
+    height: 44px;
+  }
+  .variant {
+    height: 44px;
   }
   .tabs-scroll {
     -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
@@ -1288,6 +1291,11 @@ details[open] > summary .chev {
     grid-template-columns: minmax(0, 1fr);
   }
   .also li {
+    min-height: 44px;
+  }
+  .also li a {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
   }
   .cta {

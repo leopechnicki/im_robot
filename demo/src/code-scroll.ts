@@ -36,3 +36,10 @@ export function watchCodeScroll(pre: HTMLElement): void {
 export function watchAllCodeScroll(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>('.code pre').forEach(watchCodeScroll)
 }
+
+// Line widths change when the web fonts arrive, without resizing the box: measure again then.
+if (typeof document !== 'undefined' && document.fonts) {
+  void document.fonts.ready.then(() => {
+    document.querySelectorAll<HTMLElement>('pre[data-scroll-watch]').forEach(update)
+  })
+}
