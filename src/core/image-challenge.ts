@@ -693,6 +693,8 @@ export class ImageChallengePool {
   private picsumSequentialIndex = 0
   /** `pipeline` mode: live issued instances, oldest first (Map keeps insertion order). */
   private issued = new Map<string, IssuedEntry>()
+  /** Latest `expiresAt` handed out: keeps `issued` in expiry order if the wall clock steps back. */
+  private lastExpiresAt = 0
   private counters: ImageChallengePoolStats = { generated: 0, rejected: 0, failed: 0 }
 
   constructor(config: ImageChallengePoolConfig) {
@@ -859,6 +861,11 @@ export class ImageChallengePool {
   private issue(base: ImageChallenge): ImageChallenge {
     const mode = this.pipelineMode!
     const now = Date.now()
+    // Never earlier than the previous instance's expiry, so insertion order stays
+    // expiry order (pruneIssued stops at the first live entry, the cap evicts the
+    // oldest) even if the system clock is adjusted backwards.
+    const expiresAt = Math.max(now + mode.ttlMs, this.lastExpiresAt)
+    this.lastExpiresAt = expiresAt
     const seed = randomHex(16)
     const pipeline = buildImagePipeline(mode.difficulty)
     const visualAnswer = normaliseVisualAnswer(base.answer)
@@ -876,7 +883,7 @@ export class ImageChallengePool {
       seed,
       pipeline,
       issuedAt: now,
-      expiresAt: now + mode.ttlMs,
+      expiresAt,
       inputFormat: IMAGE_INPUT_FORMAT,
     }
 
@@ -926,8 +933,9 @@ export class ImageChallengePool {
   /**
    * Drop expired issued instances. Lazy: runs when an instance is issued and
    * in `issuedCount` (verify checks the one entry it touches), never on a
-   * timer. The TTL is constant and the Map is insertion-ordered, so entries
-   * are in expiry order and the walk stops at the first live one.
+   * timer. `issue` never hands out an expiry earlier than the previous one and
+   * the Map is insertion-ordered, so entries are in expiry order and the walk
+   * stops at the first live one.
    */
   private pruneIssued(now: number): void {
     for (const [id, entry] of this.issued) {

@@ -641,9 +641,10 @@ describe('ImageChallengePool -- pipeline mode', () => {
   })
 
   it('a wrong visual answer gives a different answer and fails', async () => {
-    const pool = await make({ maxAttempts: 5 })
+    const wrongs = ['2', '4', '5', '6', '7', '33', 'apple']
+    const pool = await make({ maxAttempts: wrongs.length + 1 }) // the instance outlives every wrong try
     const c = issueFor(pool, '3')
-    for (const wrong of ['2', '4', '5', '6', '7', '33', 'apple']) {
+    for (const wrong of wrongs) {
       expect(pool.verifyAnswer(c.id, solveImageChallenge(c, wrong))).toBe(false)
     }
   })
@@ -727,6 +728,30 @@ describe('ImageChallengePool -- pipeline mode', () => {
       vi.advanceTimersByTime(30_001) // the first two expired, `live` has 30 s left
       expect(pool.issuedCount).toBe(before - 2)
       expect(pool.verifyAnswer(live.id, solveImageChallenge(live, 'robot'))).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps expiry order when the system clock steps back', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(100_000)
+      const pool = await make({ maxIssued: 2, maxAttempts: 2 })
+      const a = pool.getChallenge()!
+      vi.setSystemTime(90_000) // clock adjusted backwards
+      const b = pool.getChallenge()!
+      expect(b.issuedAt).toBe(90_000)
+      expect(b.expiresAt).toBeGreaterThanOrEqual(a.expiresAt!)
+      const c = pool.getChallenge()! // cap 2: evicts the oldest (a), not b
+      expect(pool.verifyAnswer(a.id, solveImageChallenge(a, a.visualAnswer!))).toBe(false)
+      expect(pool.verifyAnswer(b.id, solveImageChallenge(b, b.visualAnswer!))).toBe(true)
+      expect(c.expiresAt).toBe(a.expiresAt) // clamped: never before an earlier instance
+      vi.setSystemTime(a.expiresAt!) // still live at the expiry instant
+      expect(pool.issuedCount).toBe(1)
+      vi.setSystemTime(a.expiresAt! + 1)
+      expect(pool.issuedCount).toBe(0)
+      expect(pool.verifyAnswer(c.id, solveImageChallenge(c, c.visualAnswer!))).toBe(false)
     } finally {
       vi.useRealTimers()
     }
