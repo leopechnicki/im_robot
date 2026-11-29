@@ -755,6 +755,21 @@ describe('ImageChallengePool -- pipeline mode', () => {
       expect(pool.getChallenge()!.pipeline!.length).toBeGreaterThanOrEqual(5)
   })
 
+  it('issues and verifies answers named like Object.prototype members', async () => {
+    const pool = new ImageChallengePool({
+      provider: {
+        type: 'static',
+        images: [IMG({ answer: 'constructor', acceptableAnswers: ['__proto__'] })],
+      },
+      pipeline: true,
+      maxAttempts: 2,
+    })
+    await pool.initialize()
+    const c = pool.getChallenge()!
+    expect(c.visualAnswer).toBe('constructor')
+    expect(pool.verifyAnswer(c.id, solveImageChallenge(c, '__proto__'))).toBe(true)
+  })
+
   it('returns null when the pool is empty', async () => {
     const pool = new ImageChallengePool({
       provider: { type: 'static', images: [] },

@@ -112,29 +112,33 @@ export function buildImagePipeline(difficulty: Difficulty): Operation[] {
   return pipeline
 }
 
-const NUMBER_WORDS: Record<string, string> = {
-  zero: '0',
-  one: '1',
-  two: '2',
-  three: '3',
-  four: '4',
-  five: '5',
-  six: '6',
-  seven: '7',
-  eight: '8',
-  nine: '9',
-  ten: '10',
-  eleven: '11',
-  twelve: '12',
-  thirteen: '13',
-  fourteen: '14',
-  fifteen: '15',
-  sixteen: '16',
-  seventeen: '17',
-  eighteen: '18',
-  nineteen: '19',
-  twenty: '20',
-}
+// A Map, not an object literal: a lookup must never hit an inherited property
+// ("constructor", "__proto__" are valid one-word answers).
+const NUMBER_WORDS: ReadonlyMap<string, string> = new Map(
+  [
+    'zero',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'eleven',
+    'twelve',
+    'thirteen',
+    'fourteen',
+    'fifteen',
+    'sixteen',
+    'seventeen',
+    'eighteen',
+    'nineteen',
+    'twenty',
+  ].map((word, n) => [word, String(n)]),
+)
 
 /** Trim, lower-case, collapse inner whitespace. Used by both modes. */
 export function normaliseBasic(answer: string): string {
@@ -148,7 +152,7 @@ export function normaliseBasic(answer: string): string {
  */
 export function normaliseVisualAnswer(answer: string): string {
   const basic = normaliseBasic(answer)
-  return NUMBER_WORDS[basic] ?? basic
+  return NUMBER_WORDS.get(basic) ?? basic
 }
 
 /** Printable ASCII only (0x20-0x7E): what pipeline-mode visual answers may contain. */

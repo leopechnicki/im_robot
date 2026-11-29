@@ -125,6 +125,13 @@ describe('normaliseVisualAnswer', () => {
     expect(normaliseVisualAnswer('zero')).toBe('0')
   })
 
+  it('never resolves inherited object properties (constructor, __proto__, toString)', () => {
+    for (const w of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+      expect(normaliseVisualAnswer(w)).toBe(w.toLowerCase())
+      expect(computeImageAnswer('ab', buildImagePipeline('medium'), w)).toMatch(/^[0-9a-f]{8}$/)
+    }
+  })
+
   it('never converts number words inside a longer answer', () => {
     expect(normaliseVisualAnswer('one way')).toBe('one way')
     expect(normaliseVisualAnswer('ten pins')).toBe('ten pins')
