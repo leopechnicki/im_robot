@@ -21,7 +21,7 @@ Captured in Chrome (Playwright, `channel=chrome`) at 1440x900 and 390x844, dark 
 | O3 | Timing gate (`minSolveMs` / `maxSolveMs`, `too_fast` / `too_slow`) and real `sha256` op (`sha256: true`) missing. | features, server tab |
 | O4 | Proof tokens are now real HS256 JWTs (jose / PyJWT verify them) -- the page still says "JWT-style"; docs.html says `alg: 'HMAC-SHA256'` and "JWT-like". | index.html features, docs.html Proof-of-Agent |
 | O5 | docs.html "Security Model": HMAC signs `id + verification + expiresAt + difficulty + pipeline` -- 0.9 message format v2 also signs issue time and seed. | docs.html |
-| O6 | "27 operation types" -- the `Operation` union has 30 (29 + deprecated `sha256_hash`); 0.9 added `sha256`. | hero, features, agent prompt |
+| O6 | "27 operation types" -- the `Operation` union has 29 (28 + deprecated `sha256_hash`); 0.9 added `sha256`. | hero, features, agent prompt |
 | O7 | Feature card says image pools come "via OpenAI, Stability AI" -- both providers throw "use custom until direct integration ships". | features |
 | O8 | Agent prompt (Copy prompt) lists no `passGate`, no Python, no MCP `npx imrobot mcp`. | demo/src/main.ts |
 

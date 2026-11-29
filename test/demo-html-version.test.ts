@@ -14,6 +14,7 @@ import { resolve } from 'node:path'
 // substitutes the placeholder from the root package.json at build/serve time.
 // This suite locks in that:
 //   1. Neither HTML file contains any hard-coded stale version string.
+//   (2026-11-29 demo refresh: the hero badge is now `<p class="hero-badge">`.)
 //   2. Both files carry the %IMROBOT_VERSION% placeholder that vite's
 //      transformIndexHtml plugin replaces at build time from the root
 //      package.json (single source of truth -- same as the JS-side fix).
@@ -36,7 +37,7 @@ describe('demo HTML version badges (regression for PR #126 follow-up)', () => {
 
   it('demo/index.html hero badge uses the %IMROBOT_VERSION% placeholder', () => {
     // Locate the hero badge block -- the marker text lives inside `.hero-badge`.
-    const heroBadgeMatch = indexHtml.match(/<div class="hero-badge">[\s\S]*?<\/div>/)
+    const heroBadgeMatch = indexHtml.match(/<p class="hero-badge">[\s\S]*?<\/p>/)
     expect(heroBadgeMatch).not.toBeNull()
     const heroBadge = heroBadgeMatch![0]
     expect(heroBadge).toContain('%IMROBOT_VERSION%')
@@ -49,7 +50,7 @@ describe('demo HTML version badges (regression for PR #126 follow-up)', () => {
   })
 
   it('demo/index.html contains no hard-coded stale semver in the hero badge', () => {
-    const heroBadge = indexHtml.match(/<div class="hero-badge">[\s\S]*?<\/div>/)![0]
+    const heroBadge = indexHtml.match(/<p class="hero-badge">[\s\S]*?<\/p>/)![0]
     // No literal `vX.Y.Z` inside the badge -- only the placeholder.
     expect(heroBadge).not.toMatch(/v\d+\.\d+\.\d+/)
   })
@@ -79,14 +80,14 @@ describe('demo HTML version badges (regression for PR #126 follow-up)', () => {
     expect(injectPlugin).toBeTruthy()
 
     const sampleHtml = `<html><body>
-      <div class="hero-badge">Open Source &middot; v%IMROBOT_VERSION%</div>
+      <p class="hero-badge">Open source · v%IMROBOT_VERSION% · npm + PyPI</p>
       <span class="topnav-badge">v%IMROBOT_VERSION%</span>
     </body></html>`
     const transformed = injectPlugin!.transformIndexHtml(sampleHtml)
     expect(transformed).toContain(`v${pkg.version}`)
     expect(transformed).not.toContain('%IMROBOT_VERSION%')
     // Both occurrences must be replaced (global replace).
-    const heroMatch = transformed.match(/<div class="hero-badge">[^<]*<\/div>/)
+    const heroMatch = transformed.match(/<p class="hero-badge">[^<]*<\/p>/)
     const topnavMatch = transformed.match(/<span class="topnav-badge">[^<]*<\/span>/)
     expect(heroMatch![0]).toContain(`v${pkg.version}`)
     expect(topnavMatch![0]).toContain(`v${pkg.version}`)

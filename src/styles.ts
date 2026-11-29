@@ -16,7 +16,7 @@ const light: ThemeColors = {
   bg: '#fafafa',
   border: '#d0d0d0',
   text: '#1a1a1a',
-  textMuted: '#888',
+  textMuted: '#5B6275',
   codeBg: '#f0f0f0',
   inputBorder: '#ccc',
   inputBg: '#fff',
@@ -34,7 +34,7 @@ const dark: ThemeColors = {
   codeBg: '#16213e',
   inputBorder: '#444466',
   inputBg: '#0f0f23',
-  btnBg: '#3b82f6',
+  btnBg: '#2563eb',
   btnHover: '#2563eb',
   successColor: '#22c55e',
   errorColor: '#ef4444',
@@ -46,15 +46,45 @@ export function getTheme(theme: 'light' | 'dark'): ThemeColors {
 
 export type WidgetSize = 'compact' | 'standard'
 
+/**
+ * CSS custom properties a host page can set (on the element or any ancestor;
+ * they inherit into the shadow root) to theme the widget. With none set, the
+ * rendered colours are exactly `getTheme()`.
+ */
+export const WIDGET_CSS_VARS: Record<keyof ThemeColors, string> = {
+  bg: '--imrobot-bg',
+  border: '--imrobot-border',
+  text: '--imrobot-text',
+  textMuted: '--imrobot-muted',
+  codeBg: '--imrobot-surface',
+  inputBorder: '--imrobot-input-border',
+  inputBg: '--imrobot-input-bg',
+  btnBg: '--imrobot-accent',
+  btnHover: '--imrobot-accent-hover',
+  successColor: '--imrobot-success',
+  errorColor: '--imrobot-danger',
+}
+
+/** `var(--imrobot-<name>, <hex>)` for every theme colour. */
+function themeVars(t: ThemeColors): ThemeColors {
+  const out = {} as ThemeColors
+  for (const key of Object.keys(WIDGET_CSS_VARS) as Array<keyof ThemeColors>) {
+    out[key] = `var(${WIDGET_CSS_VARS[key]}, ${t[key]})`
+  }
+  return out
+}
+
 export function getStyles(theme: 'light' | 'dark', size?: WidgetSize): string {
-  const t = getTheme(theme)
+  const t = themeVars(getTheme(theme))
+  const onAccent = 'var(--imrobot-on-accent, #fff)'
+  const focus = `var(--imrobot-focus, ${t.btnBg})`
   return `
     .imrobot {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
       border: 2px solid ${t.border};
-      border-radius: 10px;
+      border-radius: var(--imrobot-radius, 10px);
       padding: 20px;
-      max-width: 420px;
+      max-width: var(--imrobot-max-width, 420px);
       background: ${t.bg};
       color: ${t.text};
       box-sizing: border-box;
@@ -85,7 +115,7 @@ export function getStyles(theme: 'light' | 'dark', size?: WidgetSize): string {
       background: ${t.codeBg};
       border-radius: 6px;
       padding: 14px;
-      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      font-family: var(--imrobot-font-mono, 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace);
       font-size: 12px;
       line-height: 1.6;
       margin-bottom: 14px;
@@ -164,15 +194,17 @@ export function getStyles(theme: 'light' | 'dark', size?: WidgetSize): string {
     }
     .imrobot-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 14px;
     }
     .imrobot-input {
-      flex: 1;
+      flex: 999 1 200px;
+      min-width: 0;
       padding: 10px 12px;
       border: 1px solid ${t.inputBorder};
       border-radius: 6px;
-      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-family: var(--imrobot-font-mono, 'SF Mono', 'Fira Code', 'Consolas', monospace);
       font-size: 13px;
       background: ${t.inputBg};
       color: ${t.text};
@@ -182,10 +214,16 @@ export function getStyles(theme: 'light' | 'dark', size?: WidgetSize): string {
     .imrobot-input:focus {
       border-color: ${t.btnBg};
     }
+    .imrobot-input:focus-visible,
+    .imrobot-btn:focus-visible,
+    .imrobot-status button:focus-visible {
+      outline: 2px solid ${focus};
+      outline-offset: 2px;
+    }
     .imrobot-btn {
       padding: 10px 20px;
       background: ${t.btnBg};
-      color: #fff;
+      color: ${onAccent};
       border: none;
       border-radius: 6px;
       cursor: pointer;
@@ -193,19 +231,22 @@ export function getStyles(theme: 'light' | 'dark', size?: WidgetSize): string {
       font-size: 13px;
       transition: background 0.15s;
       white-space: nowrap;
+      flex: 1 0 auto;
     }
     .imrobot-btn:hover {
       background: ${t.btnHover};
     }
     .imrobot-btn:disabled {
-      opacity: 0.5;
+      background: ${t.codeBg};
+      color: ${t.textMuted};
+      box-shadow: inset 0 0 0 1px ${t.inputBorder};
       cursor: not-allowed;
     }
     .imrobot-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      font-size: 12px;
       color: ${t.textMuted};
     }
     .imrobot-status {

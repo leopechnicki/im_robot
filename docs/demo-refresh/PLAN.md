@@ -162,7 +162,7 @@ Built from DESIGN.md. Content scope from Nova's MUST list:
   the pipeline runs live. Labelled **unreleased** until the next npm release.
 - "For agents" section: passGate, `npx imrobot mcp`, Claude Agent SDK / LangChain / CrewAI tools, Web Bot
   Auth signing; Python tabs; code tabs regrouped (Protect your site / Build an agent, JS / Python).
-- Facts corrected (30 ops derived from the `Operation` union with a test, HS256 JWT, timing gate,
+- Facts corrected (29 ops derived from the `Operation` union with a test, HS256 JWT, timing gate,
   sha256, OpenAI/Stability claim); docs.html fixes for O4/O5/O6 and an image-challenge section for the
   new options and their limits; agent "Copy prompt" updated.
 - Hero video/GIF/PNG removed (CSS background, 1200x630 og image at an absolute URL); fonts trimmed; one

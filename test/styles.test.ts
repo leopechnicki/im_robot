@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getStyles, getTheme, ROBOT_SVG } from '../src/styles'
+import { getStyles, getTheme, ROBOT_SVG, WIDGET_CSS_VARS } from '../src/styles'
 
 describe('styles', () => {
   it('getTheme returns light theme colors', () => {
@@ -7,13 +7,16 @@ describe('styles', () => {
     expect(theme.bg).toBe('#fafafa')
     expect(theme.text).toBe('#1a1a1a')
     expect(theme.btnBg).toBe('#2563eb')
+    // WCAG AA: 5.68:1 on #fafafa (was #888, 3.40:1)
+    expect(theme.textMuted).toBe('#5B6275')
   })
 
   it('getTheme returns dark theme colors', () => {
     const theme = getTheme('dark')
     expect(theme.bg).toBe('#1a1a2e')
     expect(theme.text).toBe('#e0e0e0')
-    expect(theme.btnBg).toBe('#3b82f6')
+    // WCAG AA: white on #2563eb is 5.17:1 (was #3b82f6, 3.68:1)
+    expect(theme.btnBg).toBe('#2563eb')
   })
 
   it('getStyles returns CSS string for light theme', () => {
@@ -50,5 +53,61 @@ describe('styles', () => {
     expect(css).toContain('imrobot-timer')
     expect(css).toContain('imrobot-timer-fill')
     expect(css).toContain('imrobot-timer-fill--warn')
+  })
+
+  it('getTheme keeps returning plain hex (public ThemeColors contract)', () => {
+    for (const name of ['light', 'dark'] as const) {
+      for (const value of Object.values(getTheme(name))) {
+        expect(value).toMatch(/^#[0-9a-fA-F]{3,8}$/)
+      }
+    }
+  })
+
+  it('getStyles exposes every colour as var(--imrobot-*, <getTheme hex>)', () => {
+    for (const name of ['light', 'dark'] as const) {
+      const css = getStyles(name)
+      const theme = getTheme(name)
+      for (const key of Object.keys(WIDGET_CSS_VARS) as Array<keyof typeof theme>) {
+        expect(css).toContain(`var(${WIDGET_CSS_VARS[key]}, ${theme[key]})`)
+      }
+    }
+  })
+
+  it('getStyles uses no raw theme hex outside a var() fallback', () => {
+    for (const name of ['light', 'dark'] as const) {
+      const css = getStyles(name)
+      // Strip every var(--imrobot-*, <fallback>) and check no theme colour is left bare.
+      const stripped = css.replace(/var\(--imrobot-[a-z-]+, [^)]*\)/g, 'VAR')
+      for (const value of Object.values(getTheme(name))) {
+        expect(stripped).not.toContain(value)
+      }
+    }
+  })
+
+  it('with no variables set, the rendered colours equal getTheme()', () => {
+    // A var() with its custom property unset computes to its fallback, so
+    // resolving every fallback gives the CSS a host with no variables renders.
+    for (const name of ['light', 'dark'] as const) {
+      const theme = getTheme(name)
+      let resolved = getStyles(name)
+      // Innermost first, so a nested fallback (focus -> accent -> hex) resolves too.
+      for (let prev = ''; prev !== resolved; ) {
+        prev = resolved
+        resolved = resolved.replace(/var\(--imrobot-[a-z-]+, ([^()]*)\)/g, '$1')
+      }
+      const block = (sel: string) => {
+        const start = resolved.indexOf(`\n    ${sel} {`)
+        expect(start, sel).toBeGreaterThanOrEqual(0)
+        return resolved.slice(start, resolved.indexOf('}', start))
+      }
+      expect(block('.imrobot')).toContain(`background: ${theme.bg};`)
+      expect(block('.imrobot')).toContain(`color: ${theme.text};`)
+      expect(block('.imrobot')).toContain(`border: 2px solid ${theme.border};`)
+      expect(block('.imrobot-btn')).toContain(`background: ${theme.btnBg};`)
+      expect(block('.imrobot-btn')).toContain('color: #fff;')
+      expect(block('.imrobot-footer')).toContain(`color: ${theme.textMuted};`)
+      expect(block('.imrobot-input')).toContain(`background: ${theme.inputBg};`)
+      expect(resolved).not.toContain('var(--imrobot-')
+    }
   })
 })

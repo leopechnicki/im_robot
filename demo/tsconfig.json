@@ -7,7 +7,16 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "imrobot": ["../src/index.ts"],
+      "imrobot/core": ["../src/core/index.ts"],
+      "imrobot/server": ["../src/server/index.ts"],
+      "imrobot/web-component": ["../src/web-component/index.ts"]
+    }
   },
-  "include": ["src/**/*", "../src/**/*"]
+  "include": ["src/**/*"]
 }

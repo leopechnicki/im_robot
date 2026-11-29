@@ -221,7 +221,7 @@ grid (last item spans 2), row gap 24. Each item: big value (mono 28px 600, `--te
 
 | Value | Label |
 |---|---|
-| `30` | operations, from `reverse` to real `sha256` |
+| `29` | operations, from `reverse` to real `sha256` |
 | `HS256` | real JWT proof tokens. jose and PyJWT verify them |
 | `50 ms – 8 s` | timing gate (`minSolveMs` / `maxSolveMs`): `too_fast` / `too_slow` rejected on the server clock (README example values; off by default, so say "configurable" in the tooltip) |
 | `RFC 9421` | Web Bot Auth: signed agents skip the challenge |
@@ -283,7 +283,7 @@ after one check it is consumed (audit L2).
 ### 5.5 For your site (`#sites`)
 Eyebrow `FOR YOUR SITE`, h2 "Protect a route in five lines.", lead "Widget in the browser, verification on your server, proof token on every request after."
 1. **Copy-prompt bar** (full width, `--accent-tint` bg, 1px `--accent` at 40% alpha, `--r-lg`, padding 16/20): robot icon + "Using a coding agent? One prompt wires imrobot into your app." + primary-sm `Copy prompt`.
-   Prompt content updated for 0.9: passGate, Python, `npx imrobot mcp`, 30 ops, timing gate (audit O8).
+   Prompt content updated for 0.9: passGate, Python, `npx imrobot mcp`, 29 ops, timing gate (audit O8).
 2. **Code panel** (shared component, §5.7) with group "Protect your site":
 
 | Tab | JS content | Python content |
