@@ -213,6 +213,23 @@ Built from DESIGN.md. Content scope from Nova's MUST list:
 - Pre-merge: Vercel preview builds; smoke + ux_gate against the preview URL.
 - Live: after merge, the Vercel URL serves the new asset hash; pool images 200.
 
+## Axon rev-2 notes (approved with 4 impl points, handled inside the units)
+
+1. Property test: pairwise distinctness is asserted on the full `sha256` output (before truncation);
+   the truncated output is asserted only for `/^[0-9a-f]{8}$/`. The 2^-32 prefix bound is documented,
+   not asserted (avoids a ~1.8% CI flake).
+2. Number-word normalisation applies to the WHOLE normalised string only (never per token) and only in
+   pipeline mode; legacy normalisation is unchanged. Test: a sign whose answer is a number word
+   ("one", "ten") verifies on both the solve and verify sides.
+3. Every displayed seconds value in the image card (lead copy, badge, state table) is derived from the
+   issued `expiresAt`; DESIGN.md §5.4 has no fixed "20". The scripted timeout run uses a `ttlMs`
+   override, not a 60 s wait.
+4. Visual answers are ASCII-only in pipeline mode, validated at `initialize()` (clear error); the
+   vector fixture exercises every allowlisted op at least once, incl. `xor_encode`/`byte_xor` followed
+   by `sha256`; JSDoc + README say issuing must sit behind the host's rate limit (oldest-eviction).
+   Tests also pin that an empty submission consumes the attempt, and `ImageChallenge.answer` JSDoc
+   states it holds the 8-char output for issued pipeline-mode instances.
+
 ## Rollback
 
 - Library: revert the merge commit (all changes are additive or fixes for invalid input; nothing

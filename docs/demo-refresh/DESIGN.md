@@ -31,7 +31,7 @@ It appears in the hero, How it works and the image demo, and each chip lights up
 | 1 | Hero `#top` | h1 "I'm a robot." | Say what it is in one sentence, then let the visitor play the duel straight away |
 | 2 | Facts strip `#facts` | h2 (visually hidden: "imrobot at a glance") | 5 concrete facts that build trust under the hero |
 | 3 | How it works `#how` | h2 + 3x h3 | Challenge → execute → proof token, drawn with the chip chain |
-| 4 | Vision + pipeline `#vision` | h2 | Real FLUX image + pipeline + 20 s TTL. Honest and experimental |
+| 4 | Vision + pipeline `#vision` | h2 | Real FLUX image + pipeline + TTL from the issued challenge. Honest and experimental |
 | 5 | For your site `#sites` | h2 | Copy-prompt bar + "Protect your site" code group |
 | 6 | For agents `#agents` | h2 | One-line MCP hand-off + "Build an agent" code group |
 | 7 | Fair questions `#faq` | h2 + `<details>` | Limits, comparison, privacy. HN will ask these anyway |
@@ -241,7 +241,7 @@ Card: step number (mono 12 in a 28px `--accent-tint` circle), h3, body (max 3 li
 
 ### 5.4 Vision + pipeline (`#vision`)
 Eyebrow `EXPERIMENTAL · IMAGE CHALLENGES`, h2 "See it. Then compute it.", lead "A real image, a question, and a pipeline that takes your answer
-as input. You can count the cups. You can't SHA-256 in your head in 20 seconds."
+as input. You can count the cups. You can't SHA-256 in your head before the clock runs out."
 
 **Desktop:** a single card (`--surface`, `--r-lg`, padding 32), inner 12-col: image cols 1-5 (square, max 440px, `--r-md`, 1px `--border`),
 panel cols 6-12. **Mobile:** image full width (square), panel below, padding 20.
@@ -252,7 +252,7 @@ Panel, top to bottom, as three numbered steps (step label = mono eyebrow):
 3. `3 · ANSWER`: label "Final answer (8 characters)", input (mono 16, 48px, `--surface-2`, 1px `--border-strong`, `--r-md`, placeholder `e.g. 3fa92c1d`,
    `autocomplete="off"`, `spellcheck="false"`, `maxlength=8`) + secondary `Check answer` button inline (stacked on mobile).
    Helper text: "Run your answer through every step, then paste the result."
-- Timer: a 4px track across the top edge of the card + mono `20 s` badge in the panel header (same colour rules as the hero clock).
+- Timer: a 4px track across the top edge of the card + mono seconds badge (value from the issued `expiresAt`, e.g. `60 s`) in the panel header (same colour rules as the hero clock).
 - Action row: **primary** `Let the agent solve it`, ghost `New image` (refresh icon).
 - Disclosure (`<details>`) "What the agent sees": the public challenge JSON, pretty-printed in a code block (`tabindex="0"`):
   `{ id, type, imageUrl, question, difficulty, dimensions, seed, pipeline: [...], issuedAt, expiresAt, inputFormat }` (exactly `getPublicChallenge()`; no `sig`, the pool is not HMAC-signed). Never `answer`, `acceptableAnswers`, `visualAnswer` or `generationPrompt` (audit L1).
@@ -270,7 +270,7 @@ after one check it is consumed (audit L2).
 | State | Image | Timer | Input / buttons | Message (role=status, next to input) |
 |---|---|---|---|---|
 | loading | skeleton square, `--surface-2`, shimmer 1.2 s (reduced motion: static) | hidden | disabled | "Picking an image…" |
-| ready | shown | starts at 20 on image `load` | enabled, focus stays where it was | - |
+| ready | shown | starts at the seconds left until `expiresAt` on image `load` | enabled, focus stays where it was | - |
 | <= 5 s | - | `--warning` | - | - |
 | human wrong | dims to 60% | stops | input `aria-invalid`, `--danger` border; Check disabled; `New image` becomes secondary | `--danger`: "Not it. The image said 3 → `3fa92c1d`. New image?" (reveal is safe: the challenge is spent) |
 | human right | - | stops | `--success` border | `--success`: "Correct. Faster than we expected. Suspiciously fast." |
