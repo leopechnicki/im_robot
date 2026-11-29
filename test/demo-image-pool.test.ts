@@ -33,6 +33,14 @@ const poolDir = resolve(repoRoot, 'demo/public/pool')
 const manifest = JSON.parse(
   readFileSync(resolve(repoRoot, 'demo/src/image-pool.json'), 'utf-8'),
 ) as Entry[]
+/** file -> generation prompt (docs/demo-refresh/image-pool-provenance.json). */
+const provenance = new Map(
+  (
+    JSON.parse(
+      readFileSync(resolve(repoRoot, 'docs/demo-refresh/image-pool-provenance.json'), 'utf-8'),
+    ) as { images: { file: string; prompt: string }[] }
+  ).images.map((i) => [i.file, i.prompt]),
+)
 
 /** RIFF chunk tags of a WebP file. */
 function webpChunks(buf: Buffer): string[] {
@@ -77,6 +85,7 @@ describe('demo image pool', () => {
       .filter((f) => f.endsWith('.webp'))
       .sort()
     expect(files).toEqual(manifest.map((e) => e.file.replace('/pool/', '')).sort())
+    expect([...provenance.keys()].sort()).toEqual(manifest.map((e) => e.file).sort())
     expect(new Set(manifest.map((e) => e.id)).size).toBe(manifest.length)
   })
 
@@ -87,10 +96,19 @@ describe('demo image pool', () => {
       const sha = createHash('sha256').update(buf).digest('hex')
       expect(e.file).toBe(`/pool/${sha.slice(0, 12)}.webp`)
       expect(e.id).toBe(sha.slice(0, 12))
-      expect(buf.length).toBeLessThanOrEqual(45_000)
+      expect(buf.length).toBeLessThanOrEqual(40_000)
       for (const tag of webpChunks(buf)) expect(['VP8 ', 'VP8L', 'VP8X', 'ALPH']).toContain(tag)
-      // the answer never appears in the bytes
-      expect(buf.toString('latin1').toLowerCase()).not.toContain(e.question.toLowerCase())
+      // Neither the answer (when long enough not to occur by chance in compressed bytes)
+      // nor any 12-char run of the generation prompt appears in the file.
+      const bytes = buf.toString('latin1').toLowerCase()
+      for (const a of [e.answer, ...(e.acceptableAnswers ?? [])]) {
+        if (a.length >= 4) expect(bytes).not.toContain(a.toLowerCase())
+      }
+      const prompt = provenance.get(e.file)!.toLowerCase()
+      expect(prompt.length).toBeGreaterThan(12)
+      for (let k = 0; k + 12 <= prompt.length; k += 6) {
+        expect(bytes).not.toContain(prompt.slice(k, k + 12))
+      }
     },
   )
 
