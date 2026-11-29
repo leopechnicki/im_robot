@@ -21,27 +21,12 @@ npm install imrobot      # JS/TS: Node, Bun, Deno, Cloudflare Workers, browsers
 pip install imrobot      # Python; pip install "imrobot[fastapi]" for the FastAPI router
 \`\`\`
 
-## Step 2: Server verification with the timing gate
-\`\`\`ts
-import { createVerifier } from 'imrobot/server'
-
-const verifier = createVerifier({
-  secret: process.env.IMROBOT_SECRET!, // min 16 chars
-  minSolveMs: 50,     // faster: { valid: false, reason: 'too_fast' }
-  maxSolveMs: 8_000,  // slower: { valid: false, reason: 'too_slow' }
-  sha256: true,       // one real SHA-256 step in every pipeline
-})
-// Both bounds are off by default; the solve time is measured on the server clock.
-\`\`\`
-Python: \`from imrobot.server import create_verifier\`, then
-\`create_verifier(secret, min_solve_ms=50, max_solve_ms=8000, sha256=True)\`.
-
-## Step 3: Protect routes (proof tokens are real HS256 JWTs)
+## Step 2: Protect routes (proof tokens are real HS256 JWTs)
 \`\`\`ts
 import { requireAgent, createAgentRouter } from 'imrobot/server'
 
 const router = createAgentRouter({
-  secret: process.env.IMROBOT_SECRET!,
+  secret: process.env.IMROBOT_SECRET!, // min 16 chars
   rateLimit: { windowMs: 60_000, maxRequests: 30 },
 })
 app.get('/imrobot/challenge', router.challenge)
@@ -50,6 +35,42 @@ app.post('/imrobot/verify', router.verify)   // returns { proofToken }
 const agentOnly = requireAgent({ secret: process.env.IMROBOT_SECRET! })
 app.get('/api/data', agentOnly, (req, res) => res.json({ agent: req.agentProof }))
 \`\`\`
+The ready-made router does not apply a timing gate. For one, use Step 3 instead of the router's endpoints.
+
+## Step 3 (optional): Your own endpoints with the timing gate
+\`\`\`ts
+import { createVerifier, createTokenIssuer, requireAgent } from 'imrobot/server'
+
+const secret = process.env.IMROBOT_SECRET!
+const verifier = createVerifier({
+  secret,
+  minSolveMs: 50,     // faster: { valid: false, reason: 'too_fast' }
+  maxSolveMs: 8_000,  // slower: { valid: false, reason: 'too_slow' }
+  sha256: true,       // one real SHA-256 step in every pipeline
+})
+const issuer = createTokenIssuer({ secret })
+
+app.get('/imrobot/challenge', async (req, res) => res.json(await verifier.generate()))
+app.post('/imrobot/verify', async (req, res) => {
+  const { challenge, answer, agentId = 'anonymous' } = req.body
+  const result = await verifier.verify(challenge, answer)
+  if (!result.valid) return res.status(403).json({ error: result.reason })
+  const proofToken = await issuer.issue({
+    agentId,
+    challengeId: challenge.id,
+    difficulty: challenge.difficulty,
+    solveTimeMs: result.elapsed ?? 0,
+    suspicious: result.suspicious === true,
+  })
+  res.json({ proofToken })
+})
+app.get('/api/data', requireAgent({ secret }), (req, res) => res.json({ agent: req.agentProof }))
+\`\`\`
+Both bounds are off by default; the solve time is measured on the server clock (the challenge
+timestamp is HMAC-bound). Rate-limit these endpoints yourself (e.g. \`RateLimiter\` from \`imrobot/server\`).
+Python: \`from imrobot.server import create_verifier\`, then
+\`create_verifier(secret, min_solve_ms=50, max_solve_ms=8000, sha256=True)\`.
+
 Agents send the token in the \`X-Agent-Proof\` header. Hono: \`imrobot/hono\`; Next.js: \`imrobot/next\`.
 FastAPI:
 \`\`\`python

@@ -882,6 +882,21 @@ details[open] > summary .chev {
   height: 24px;
   color: var(--accent-text);
 }
+.prompt-fallback {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--s-5);
+  padding: var(--s-3) var(--s-4);
+  font: 13px/1.5 var(--font-mono, ui-monospace, monospace);
+  color: var(--text);
+  background: var(--code-bg, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--r-md, 8px);
+  resize: vertical;
+}
+.prompt-fallback[hidden] {
+  display: none;
+}
 .prompt-bar .btn .i-check {
   display: none;
 }

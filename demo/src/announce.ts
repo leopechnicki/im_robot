@@ -13,6 +13,11 @@ export function announce(message: string): void {
 
 function selectText(el: Element | null): void {
   if (!el) return
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    el.focus()
+    el.select()
+    return
+  }
   const range = document.createRange()
   range.selectNodeContents(el)
   const sel = window.getSelection()
@@ -25,11 +30,12 @@ const timers = new WeakMap<HTMLElement, number>()
 /**
  * Copy `text`, flip the button to "Copied" for 1.6 s and announce it. When the
  * clipboard is unavailable, select `fallback` and ask for Ctrl+C instead.
+ * `fallback` may be a function that reveals the element only when it is needed.
  */
 export async function copyText(
   text: string,
   btn: HTMLElement,
-  fallback?: Element | null,
+  fallback?: Element | null | (() => Element | null),
 ): Promise<void> {
   const label = btn.querySelector<HTMLElement>('.copy-label')
   const idle = btn.dataset.idleLabel ?? label?.textContent ?? 'Copy'
@@ -48,7 +54,7 @@ export async function copyText(
       }, 1600),
     )
   } catch {
-    selectText(fallback ?? null)
+    selectText(typeof fallback === 'function' ? fallback() : (fallback ?? null))
     if (label) label.textContent = 'Press Ctrl+C'
     announce('Press Ctrl+C to copy')
     window.clearTimeout(timers.get(btn))

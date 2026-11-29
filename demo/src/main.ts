@@ -38,7 +38,17 @@ document.querySelectorAll<HTMLElement>('[data-copy], [data-copy-from]').forEach(
   })
 })
 const promptBtn = document.getElementById('copy-prompt')
-if (promptBtn) promptBtn.addEventListener('click', () => void copyText(AGENT_PROMPT, promptBtn))
+const promptText = document.getElementById('agent-prompt-text') as HTMLTextAreaElement | null
+if (promptBtn) {
+  // Clipboard blocked: show the prompt in a read-only box and select it for Ctrl+C.
+  const revealPrompt = () => {
+    if (!promptText) return null
+    promptText.value = AGENT_PROMPT
+    promptText.hidden = false
+    return promptText
+  }
+  promptBtn.addEventListener('click', () => void copyText(AGENT_PROMPT, promptBtn, revealPrompt))
+}
 
 // ---- code panels ----
 const sitesHost = document.getElementById('panel-sites')
