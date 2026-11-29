@@ -722,9 +722,10 @@ describe('ImageChallengePool -- pipeline mode', () => {
       pool.getChallenge()
       pool.getChallenge()
       vi.advanceTimersByTime(30_000)
-      const live = issueFor(pool, 'robot')
+      const live = issueFor(pool, 'robot') // may draw (and issue) other images first
+      const before = pool.issuedCount
       vi.advanceTimersByTime(30_001) // the first two expired, `live` has 30 s left
-      expect(pool.issuedCount).toBe(1)
+      expect(pool.issuedCount).toBe(before - 2)
       expect(pool.verifyAnswer(live.id, solveImageChallenge(live, 'robot'))).toBe(true)
     } finally {
       vi.useRealTimers()
