@@ -293,10 +293,11 @@ export interface ImageChallengePoolConfig {
    */
   pipeline?: boolean | ImagePipelineOptions
   /**
-   * Wrong answers allowed per challenge before it stops verifying.
-   * `pipeline` mode: per issued instance, default 1. Default mode: per pool
-   * entry, counted across everyone who gets that entry; default unlimited
-   * (unchanged behaviour). An empty submission counts as an attempt.
+   * `pipeline` mode only: attempts per issued instance (default: 1). Every
+   * `verifyAnswer` call counts, including an empty submission; a correct
+   * answer consumes the instance anyway (one-shot). Setting it without
+   * `pipeline` throws: a cap per shared pool entry would let any client
+   * retire the pool for everyone.
    */
   maxAttempts?: number
   /** `pipeline` mode: lifetime of an issued instance in ms (default: 60 000). */
@@ -685,8 +686,6 @@ export class ImageChallengePool {
     maxAttempts: number
     maxIssued: number
   }
-  /** Default mode: optional per-entry attempt cap (undefined = unlimited). */
-  private readonly legacyMaxAttempts?: number
 
   private pool: ImageChallenge[] = []
   private usedIds = new Set<string>()
@@ -694,8 +693,6 @@ export class ImageChallengePool {
   private picsumSequentialIndex = 0
   /** `pipeline` mode: live issued instances, oldest first (Map keeps insertion order). */
   private issued = new Map<string, IssuedEntry>()
-  /** Default mode with `maxAttempts`: attempts per pool entry id. */
-  private attempts = new Map<string, number>()
   private counters: ImageChallengePoolStats = { generated: 0, rejected: 0, failed: 0 }
 
   constructor(config: ImageChallengePoolConfig) {
@@ -728,7 +725,15 @@ export class ImageChallengePool {
         maxIssued: optionalInt(config.maxIssued, 'maxIssued', 1) ?? DEFAULT_MAX_ISSUED,
       }
     } else {
-      this.legacyMaxAttempts = maxAttempts
+      for (const [name, value] of [
+        ['maxAttempts', config.maxAttempts],
+        ['ttlMs', config.ttlMs],
+        ['maxIssued', config.maxIssued],
+      ] as const) {
+        if (value !== undefined) {
+          throw new Error(`ImageChallengePool: ${name} requires pipeline mode (pipeline: true)`)
+        }
+      }
     }
   }
 
@@ -833,7 +838,6 @@ export class ImageChallengePool {
     this.pool = []
     this.usedIds.clear()
     this.issued.clear()
-    this.attempts.clear()
   }
 
   // ---- Private helpers ----
@@ -911,12 +915,6 @@ export class ImageChallengePool {
     const challenge = this.pool.find((c) => c.id === id)
     if (!challenge) return false
 
-    if (this.legacyMaxAttempts !== undefined) {
-      const used = (this.attempts.get(id) ?? 0) + 1
-      this.attempts.set(id, used)
-      if (used > this.legacyMaxAttempts) return false
-    }
-
     const normalizedAnswer = normaliseBasic(answer)
     if (normalizedAnswer === '') return false
     const acceptable = [challenge.answer, ...(challenge.acceptableAnswers ?? [])].map(
@@ -925,10 +923,16 @@ export class ImageChallengePool {
     return acceptable.includes(normalizedAnswer)
   }
 
-  /** Drop expired issued instances (lazy: called on issue, never on a timer). */
+  /**
+   * Drop expired issued instances. Lazy: runs when an instance is issued and
+   * in `issuedCount` (verify checks the one entry it touches), never on a
+   * timer. The TTL is constant and the Map is insertion-ordered, so entries
+   * are in expiry order and the walk stops at the first live one.
+   */
   private pruneIssued(now: number): void {
     for (const [id, entry] of this.issued) {
-      if (now > entry.expiresAt) this.issued.delete(id)
+      if (now <= entry.expiresAt) break
+      this.issued.delete(id)
     }
   }
 
@@ -1044,8 +1048,6 @@ export class ImageChallengePool {
     const removeCount = Math.ceil(this.pool.length * 0.2)
     this.pool.splice(0, removeCount)
     this.usedIds.clear()
-    const live = new Set(this.pool.map((c) => c.id))
-    for (const id of this.attempts.keys()) if (!live.has(id)) this.attempts.delete(id)
     await this.fillPool()
   }
 }

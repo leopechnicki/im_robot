@@ -529,7 +529,7 @@ describe('ImageChallengePool -- static validation', () => {
 
   it('rejects invalid option values', () => {
     const provider = { type: 'static' as const, images: [IMG()] }
-    expect(() => new ImageChallengePool({ provider, maxAttempts: 0 })).toThrow(
+    expect(() => new ImageChallengePool({ provider, pipeline: true, maxAttempts: 0 })).toThrow(
       'maxAttempts must be an integer >= 1',
     )
     expect(() => new ImageChallengePool({ provider, retries: -1 })).toThrow(
@@ -545,8 +545,8 @@ describe('ImageChallengePool -- static validation', () => {
   })
 })
 
-describe('ImageChallengePool -- maxAttempts in the default mode (opt-in)', () => {
-  it('stays unlimited by default (unchanged behaviour)', async () => {
+describe('ImageChallengePool -- attempt limits in the default mode', () => {
+  it('stays unlimited (unchanged behaviour)', async () => {
     const pool = new ImageChallengePool({ provider: { type: 'static', images: [IMG()] } })
     await pool.initialize()
     const c = pool.getChallenge()!
@@ -554,17 +554,17 @@ describe('ImageChallengePool -- maxAttempts in the default mode (opt-in)', () =>
     expect(pool.verifyAnswer(c.id, '3')).toBe(true)
   })
 
-  it('stops verifying an entry after maxAttempts attempts', async () => {
-    const pool = new ImageChallengePool({
-      provider: { type: 'static', images: [IMG()] },
-      maxAttempts: 2,
-    })
-    await pool.initialize()
-    const c = pool.getChallenge()!
-    expect(pool.verifyAnswer(c.id, 'wrong')).toBe(false)
-    expect(pool.verifyAnswer(c.id, '3')).toBe(true)
-    expect(pool.verifyAnswer(c.id, '3')).toBe(false) // third attempt
-    pool.destroy()
+  it('maxAttempts / ttlMs / maxIssued without pipeline mode throw (a shared-entry cap would let anyone retire the pool)', () => {
+    const provider = { type: 'static' as const, images: [IMG()] }
+    expect(() => new ImageChallengePool({ provider, maxAttempts: 2 })).toThrow(
+      'ImageChallengePool: maxAttempts requires pipeline mode (pipeline: true)',
+    )
+    expect(() => new ImageChallengePool({ provider, ttlMs: 5_000 })).toThrow(
+      'ttlMs requires pipeline mode',
+    )
+    expect(() => new ImageChallengePool({ provider, maxIssued: 5 })).toThrow(
+      'maxIssued requires pipeline mode',
+    )
   })
 })
 
@@ -710,6 +710,22 @@ describe('ImageChallengePool -- pipeline mode', () => {
       vi.advanceTimersByTime(1_001)
       expect(fast.issuedCount).toBe(0) // pruned lazily
       expect(fast.verifyAnswer(e.id, solveImageChallenge(e, 'robot'))).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('prunes expired instances in expiry order and keeps live ones', async () => {
+    vi.useFakeTimers()
+    try {
+      const pool = await make({ maxAttempts: 2 })
+      pool.getChallenge()
+      pool.getChallenge()
+      vi.advanceTimersByTime(30_000)
+      const live = issueFor(pool, 'robot')
+      vi.advanceTimersByTime(30_001) // the first two expired, `live` has 30 s left
+      expect(pool.issuedCount).toBe(1)
+      expect(pool.verifyAnswer(live.id, solveImageChallenge(live, 'robot'))).toBe(true)
     } finally {
       vi.useRealTimers()
     }

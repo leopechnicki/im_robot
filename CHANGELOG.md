@@ -15,13 +15,14 @@ New opt-in features, so the next release should be a minor (0.10.0).
   a fresh instance: crypto id and seed, a pipeline of injective operations (`reverse`, `caesar`, `rot13`, `atbash`,
   `base64_encode`, `hex_encode`, `xor_encode`, `byte_xor`) ending in `sha256 → substring(0, 8)`, plus `issuedAt`,
   `expiresAt` and `inputFormat`. The answer is `pipeline(seed + ':' + visualAnswer)`, so solving it needs vision and
-  tools. Instances are one-shot and expire (`ttlMs`, default 60 s). `maxAttempts` defaults to 1, and the live-instance
+  tools. Instances are one-shot and expire (`ttlMs`, default 60 s). `maxAttempts` defaults to 1; it, `ttlMs` and
+  `maxIssued` exist only in this mode and throw without it (a cap per shared pool entry would let anyone retire the
+  pool). The live-instance
   cap `maxIssued` defaults to 10 000. Expected answers are compared in constant time. On an issued instance, `answer`
   holds the 8-char output and `visualAnswer` holds the visual truth.
 - `toPublicChallenge(challenge)` and `pool.getPublicChallenge()`: the client-safe projection, without the answer,
   acceptable answers, visual answer, generation prompt or metadata.
 - `solveImageChallenge(challenge, visualAnswer)`: the agent-side helper.
-- `maxAttempts` in the default mode. It is opt-in and counted per pool entry; the default stays unlimited.
 - Generated providers: `retries` (default 0), a `validate(challenge)` hook, and `pool.stats`
   (`{ generated, rejected, failed }`). `pool.issuedCount`.
 - Static entries may carry `dimensions`.

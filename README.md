@@ -845,7 +845,7 @@ import { ImageChallengePool, toPublicChallenge, solveImageChallenge } from 'imro
 const pool = new ImageChallengePool({
   provider: { type: 'static', images },   // your verified, pre-generated pool
   pipeline: true,                         // or { difficulty: 'hard' }
-  // ttlMs: 60_000, maxAttempts: 1, maxIssued: 10_000  (defaults)
+  // ttlMs: 60_000, maxAttempts: 1, maxIssued: 10_000  (defaults; pipeline mode only)
 })
 await pool.initialize()
 
