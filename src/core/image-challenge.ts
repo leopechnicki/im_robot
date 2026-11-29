@@ -36,7 +36,18 @@
  * ```
  */
 
-import type { Difficulty } from './types'
+import type { Difficulty, Operation } from './types'
+import { constantTimeEqual } from './hmac'
+import {
+  IMAGE_INPUT_FORMAT,
+  buildImagePipeline,
+  computeImageAnswer,
+  isPrintableAscii,
+  normaliseBasic,
+  normaliseVisualAnswer,
+  randomHex,
+  randomInt,
+} from './image-pipeline'
 
 // ---------------------------------------------------------------------------
 // Image Challenge Types
@@ -51,6 +62,15 @@ export type ImageChallengeType =
   | 'text_recognition' // "What text appears in the image?"
   | 'odd_one_out' // "Which image doesn't belong?" (multi-image)
 
+const IMAGE_CHALLENGE_TYPES: readonly ImageChallengeType[] = [
+  'object_count',
+  'spatial_reasoning',
+  'color_identification',
+  'scene_description',
+  'text_recognition',
+  'odd_one_out',
+]
+
 /** A single image challenge with known ground truth */
 export interface ImageChallenge {
   /** Unique challenge identifier */
@@ -61,7 +81,12 @@ export interface ImageChallenge {
   imageUrl: string
   /** The question posed to the agent */
   question: string
-  /** The correct answer (ground truth from generation prompt) */
+  /**
+   * The expected answer. In the default mode this is the visual ground truth
+   * (e.g. `"3"`). For an instance issued in `pipeline` mode it is the expected
+   * 8-char pipeline output for the canonical visual answer; the visual truth
+   * is in {@link ImageChallenge.visualAnswer}. Never send it to a client.
+   */
   answer: string
   /** The prompt used to generate the image (for auditing) */
   generationPrompt: string
@@ -69,12 +94,55 @@ export interface ImageChallenge {
   generatedAt: number
   /** Difficulty level */
   difficulty: Difficulty
-  /** Optional: alternative acceptable answers */
+  /**
+   * Optional: alternative acceptable answers. In `pipeline` mode: the expected
+   * pipeline outputs of the other acceptable visual answers.
+   */
   acceptableAnswers?: string[]
   /** Optional: image dimensions */
   dimensions?: { width: number; height: number }
   /** Optional: additional metadata from the provider */
   metadata?: Record<string, unknown>
+  /** `pipeline` mode only: the canonical visual answer, normalised. Server-side only. */
+  visualAnswer?: string
+  /** `pipeline` mode only: fresh random seed of this issued instance. */
+  seed?: string
+  /** `pipeline` mode only: operations to run on `seed + ':' + visualAnswer`. */
+  pipeline?: Operation[]
+  /** `pipeline` mode only: when this instance was issued (ms since epoch). */
+  issuedAt?: number
+  /** `pipeline` mode only: after this time (ms since epoch) the instance no longer verifies. */
+  expiresAt?: number
+  /** `pipeline` mode only: how to normalise the visual answer before running the pipeline. */
+  inputFormat?: string
+}
+
+/**
+ * The part of an image challenge that is safe to send to a client: no answer,
+ * acceptable answers, visual answer, generation prompt or provider metadata.
+ */
+export interface PublicImageChallenge {
+  id: string
+  type: ImageChallengeType
+  imageUrl: string
+  question: string
+  difficulty: Difficulty
+  dimensions?: { width: number; height: number }
+  seed?: string
+  pipeline?: Operation[]
+  issuedAt?: number
+  expiresAt?: number
+  inputFormat?: string
+}
+
+/** Counters for generated providers (`pool.stats`). */
+export interface ImageChallengePoolStats {
+  /** Images that made it into the pool */
+  generated: number
+  /** Generated images the `validate` hook rejected (false or throw) */
+  rejected: number
+  /** Provider calls that threw */
+  failed: number
 }
 
 /** Template for generating image challenges */
@@ -179,6 +247,8 @@ export interface StaticProviderConfig {
     answer: string
     acceptableAnswers?: string[]
     metadata?: Record<string, unknown>
+    /** Optional: image dimensions, passed through to the challenge */
+    dimensions?: { width: number; height: number }
   }>
 }
 
@@ -206,24 +276,64 @@ export interface ImageChallengePoolConfig {
   difficulty?: Difficulty
   /** Maximum concurrent generation requests (default: 5) */
   concurrency?: number
+  /**
+   * "Vision + pipeline" mode (default: off). When on, every `getChallenge()`
+   * issues a fresh instance: new random id and seed, a pipeline of injective
+   * operations ending `sha256 -> substring(0, 8)`, and an expiry. The answer is
+   * `pipeline(seed + ':' + whatIsInTheImage)` -- 8 hex chars -- so solving it
+   * needs both vision and tools. Send `toPublicChallenge(c)` to the client.
+   *
+   * Strength = the size of the visual answer space (a count of 2-7 is about
+   * 1-in-6 for a blind guess), not the 8-char output. Prefer open-vocabulary
+   * types (text, odd one out), and rate-limit issuing.
+   *
+   * Issued instances live in this process's memory: run one pool per process
+   * and route verification to the process that issued (sticky sessions) or
+   * keep it single-instance.
+   */
+  pipeline?: boolean | ImagePipelineOptions
+  /**
+   * Wrong answers allowed per challenge before it stops verifying.
+   * `pipeline` mode: per issued instance, default 1. Default mode: per pool
+   * entry, counted across everyone who gets that entry; default unlimited
+   * (unchanged behaviour). An empty submission counts as an attempt.
+   */
+  maxAttempts?: number
+  /** `pipeline` mode: lifetime of an issued instance in ms (default: 60 000). */
+  ttlMs?: number
+  /**
+   * `pipeline` mode: cap on live issued instances (default: 10 000). Over the
+   * cap, expired instances are pruned, then the oldest are evicted -- so put
+   * issuing behind your rate limit, or a flood of requests evicts real users'
+   * live challenges.
+   */
+  maxIssued?: number
+  /** Generated providers: extra attempts per image after a failure or rejection (default: 0). */
+  retries?: number
+  /**
+   * Generated providers: check each generated challenge before it joins the
+   * pool (e.g. a vision model that must answer the question correctly).
+   * Return false or throw to reject it; it is regenerated up to `retries`
+   * times, then dropped. Counted in `pool.stats`.
+   */
+  validate?: (challenge: ImageChallenge) => boolean | Promise<boolean>
 }
+
+/** Options for `pipeline` mode. */
+export interface ImagePipelineOptions {
+  /** Pipeline length: easy 1-2, medium 2-3, hard 3-4 ops before the tail (default: the pool's difficulty). */
+  difficulty?: Difficulty
+}
+
+/** Default lifetime of an issued pipeline-mode instance. */
+const DEFAULT_IMAGE_TTL_MS = 60_000
+const DEFAULT_MAX_ISSUED = 10_000
 
 // ---------------------------------------------------------------------------
 // Built-in Challenge Templates
 // ---------------------------------------------------------------------------
 
-function randomInt(min: number, max: number): number {
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    const range = max - min + 1
-    const bytes = crypto.getRandomValues(new Uint32Array(1))
-    return min + (bytes[0] % range)
-  }
-  throw new Error(
-    'randomInt: crypto.getRandomValues is not available -- cannot generate secure random values',
-  )
-}
-
-function pickRandom<T>(arr: T[]): T {
+function pickRandom<T>(arr: readonly T[]): T {
   return arr[randomInt(0, arr.length - 1)]
 }
 
@@ -386,9 +496,7 @@ function generatePicsum(
   // Build a numeric seed. In random mode pick a fresh integer per call;
   // in sequential mode increment from seedStart.
   const useRandom = config.randomSeed ?? true
-  const seed = useRandom
-    ? Math.floor(Math.random() * 100_000)
-    : (config.seedStart ?? 1) + sequentialIndex
+  const seed = useRandom ? randomInt(0, 99_999) : (config.seedStart ?? 1) + sequentialIndex
 
   let url = `https://picsum.photos/seed/${seed}/${width}/${height}`
   const extras: string[] = []
@@ -407,6 +515,118 @@ function generatePicsum(
       blur: config.blur,
     },
   }
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline mode -- public helpers
+// ---------------------------------------------------------------------------
+
+interface IssuedEntry {
+  /** Expected pipeline outputs (canonical first), snapshotted at issue time. */
+  expected: string[]
+  expiresAt: number
+  attempts: number
+}
+
+function newId(): string {
+  return `img_${randomHex(24)}`
+}
+
+function unique(values: string[]): string[] {
+  return Array.from(new Set(values))
+}
+
+function optionalInt(value: unknown, name: string, min: number): number | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min) {
+    throw new Error(
+      `ImageChallengePool: ${name} must be an integer >= ${min} (got ${String(value)})`,
+    )
+  }
+  return value
+}
+
+/**
+ * Reject static entries that could never be answered correctly -- or worse,
+ * that an empty submission would pass (an empty answer used to make
+ * `verifyAnswer(id, '')` return true).
+ */
+function validateStaticImage(img: unknown, index: number, pipelineMode: boolean): void {
+  const fail = (reason: string): never => {
+    throw new Error(`ImageChallengePool: static image ${index}: ${reason}`)
+  }
+  if (img === null || typeof img !== 'object') fail('must be an object')
+  const entry = img as Record<string, unknown>
+  if (typeof entry.imageUrl !== 'string' || entry.imageUrl.trim() === '') {
+    fail('imageUrl must be a non-empty string')
+  }
+  if (!IMAGE_CHALLENGE_TYPES.includes(entry.type as ImageChallengeType)) {
+    fail(`unknown type ${JSON.stringify(entry.type)}`)
+  }
+  if (typeof entry.question !== 'string' || entry.question.trim() === '') {
+    fail('question must be a non-empty string')
+  }
+  const answers: unknown[] = [entry.answer]
+  if (entry.acceptableAnswers !== undefined) {
+    if (!Array.isArray(entry.acceptableAnswers)) fail('acceptableAnswers must be an array')
+    answers.push(...(entry.acceptableAnswers as unknown[]))
+  }
+  answers.forEach((a, k) => {
+    const label = k === 0 ? 'answer' : `acceptableAnswers[${k - 1}]`
+    if (typeof a !== 'string' || normaliseBasic(a) === '') fail(`${label} must not be empty`)
+    if (pipelineMode && !isPrintableAscii(normaliseBasic(a as string))) {
+      fail(`${label} must be printable ASCII in pipeline mode`)
+    }
+  })
+}
+
+/**
+ * Reduce a challenge to the fields that are safe to send to a client. Never
+ * includes `answer`, `acceptableAnswers`, `visualAnswer`, `generationPrompt`
+ * or `metadata`.
+ */
+export function toPublicChallenge(challenge: ImageChallenge): PublicImageChallenge {
+  const pub: PublicImageChallenge = {
+    id: challenge.id,
+    type: challenge.type,
+    imageUrl: challenge.imageUrl,
+    question: challenge.question,
+    difficulty: challenge.difficulty,
+  }
+  if (challenge.dimensions) {
+    pub.dimensions = { width: challenge.dimensions.width, height: challenge.dimensions.height }
+  }
+  if (challenge.seed !== undefined && challenge.pipeline) {
+    pub.seed = challenge.seed
+    pub.pipeline = challenge.pipeline.map((op) => JSON.parse(JSON.stringify(op)) as Operation)
+    pub.issuedAt = challenge.issuedAt
+    pub.expiresAt = challenge.expiresAt
+    pub.inputFormat = challenge.inputFormat
+  }
+  return pub
+}
+
+/**
+ * Agent side of `pipeline` mode: turn what you see in the image into the
+ * final answer. Normalises `visualAnswer` (trim, lower-case, single spaces,
+ * a number word as digits), then runs the pipeline on `seed + ':' + answer`.
+ *
+ * @example
+ * ```typescript
+ * const seen = await myVisionModel(challenge.imageUrl, challenge.question) // "3"
+ * const answer = solveImageChallenge(challenge, seen) // e.g. "3fa92c1d"
+ * ```
+ */
+export function solveImageChallenge(
+  challenge: Pick<PublicImageChallenge, 'seed' | 'pipeline'>,
+  visualAnswer: string,
+): string {
+  if (typeof challenge?.seed !== 'string' || !Array.isArray(challenge.pipeline)) {
+    throw new Error(
+      'solveImageChallenge: the challenge has no seed/pipeline -- it was not issued in pipeline mode',
+    )
+  }
+  return computeImageAnswer(challenge.seed, challenge.pipeline, visualAnswer)
 }
 
 // ---------------------------------------------------------------------------
@@ -452,15 +672,39 @@ export class ImageChallengePool {
       ImageChallengePoolConfig,
       'poolSize' | 'challengeTypes' | 'rotationIntervalMs' | 'difficulty' | 'concurrency'
     >
-  > & { provider: ImageProviderConfig }
+  > & {
+    provider: ImageProviderConfig
+    retries: number
+    validate?: ImageChallengePoolConfig['validate']
+  }
+
+  /** `pipeline` mode settings, or undefined when the mode is off. */
+  private readonly pipelineMode?: {
+    difficulty: Difficulty
+    ttlMs: number
+    maxAttempts: number
+    maxIssued: number
+  }
+  /** Default mode: optional per-entry attempt cap (undefined = unlimited). */
+  private readonly legacyMaxAttempts?: number
 
   private pool: ImageChallenge[] = []
   private usedIds = new Set<string>()
   private rotationTimer?: ReturnType<typeof setInterval>
   private picsumSequentialIndex = 0
+  /** `pipeline` mode: live issued instances, oldest first (Map keeps insertion order). */
+  private issued = new Map<string, IssuedEntry>()
+  /** Default mode with `maxAttempts`: attempts per pool entry id. */
+  private attempts = new Map<string, number>()
+  private counters: ImageChallengePoolStats = { generated: 0, rejected: 0, failed: 0 }
 
   constructor(config: ImageChallengePoolConfig) {
     assertSupportedProvider(config?.provider)
+    const retries = optionalInt(config.retries, 'retries', 0) ?? 0
+    const maxAttempts = optionalInt(config.maxAttempts, 'maxAttempts', 1)
+    if (config.validate !== undefined && typeof config.validate !== 'function') {
+      throw new Error('ImageChallengePool: validate must be a function')
+    }
     this.config = {
       provider: config.provider,
       poolSize: config.poolSize ?? 50,
@@ -472,17 +716,33 @@ export class ImageChallengePool {
       rotationIntervalMs: config.rotationIntervalMs ?? 3_600_000,
       difficulty: config.difficulty ?? 'medium',
       concurrency: config.concurrency ?? 5,
+      retries,
+      validate: config.validate,
+    }
+    if (config.pipeline) {
+      const opts = typeof config.pipeline === 'object' ? config.pipeline : {}
+      this.pipelineMode = {
+        difficulty: opts.difficulty ?? this.config.difficulty,
+        ttlMs: optionalInt(config.ttlMs, 'ttlMs', 1) ?? DEFAULT_IMAGE_TTL_MS,
+        maxAttempts: maxAttempts ?? 1,
+        maxIssued: optionalInt(config.maxIssued, 'maxIssued', 1) ?? DEFAULT_MAX_ISSUED,
+      }
+    } else {
+      this.legacyMaxAttempts = maxAttempts
     }
   }
 
   /**
-   * Initialize the pool. For static providers, loads immediately.
-   * For API providers, generates the initial batch.
+   * Initialize the pool. For static providers, validates and loads the
+   * images immediately (throws on an invalid entry). For API providers,
+   * generates the initial batch.
    */
   async initialize(): Promise<void> {
     if (this.config.provider.type === 'static') {
-      this.pool = this.config.provider.images.map((img, i) => ({
-        id: `img_${Date.now()}_${i}`,
+      const images = this.config.provider.images
+      images.forEach((img, i) => validateStaticImage(img, i, this.pipelineMode !== undefined))
+      this.pool = images.map((img) => ({
+        id: newId(),
         type: img.type,
         imageUrl: img.imageUrl,
         question: img.question,
@@ -491,6 +751,7 @@ export class ImageChallengePool {
         generatedAt: Date.now(),
         difficulty: this.config.difficulty,
         acceptableAnswers: img.acceptableAnswers,
+        ...(img.dimensions ? { dimensions: img.dimensions } : {}),
         metadata: img.metadata,
       }))
       return
@@ -510,35 +771,41 @@ export class ImageChallengePool {
   /**
    * Get a random challenge from the pool.
    * Marks it as used to avoid repetition within a session.
+   *
+   * In `pipeline` mode this issues a fresh instance (new id, seed, pipeline,
+   * expiry) built on a pool image; send `toPublicChallenge(result)` to the
+   * client and keep the rest on the server.
    */
   getChallenge(): ImageChallenge | null {
-    const available = this.pool.filter((c) => !this.usedIds.has(c.id))
-    if (available.length === 0) {
-      // Reset used set if all have been used
-      this.usedIds.clear()
-      if (this.pool.length === 0) return null
-      return this.pool[Math.floor(Math.random() * this.pool.length)]
-    }
+    const base = this.pick()
+    if (!base) return null
+    return this.pipelineMode ? this.issue(base) : base
+  }
 
-    const challenge = available[Math.floor(Math.random() * available.length)]
-    this.usedIds.add(challenge.id)
-    return challenge
+  /**
+   * `getChallenge()` reduced to the fields that are safe to send to a client
+   * (see {@link toPublicChallenge}). Returns null when the pool is empty.
+   */
+  getPublicChallenge(): PublicImageChallenge | null {
+    const challenge = this.getChallenge()
+    return challenge ? toPublicChallenge(challenge) : null
   }
 
   /**
    * Verify an answer against an image challenge.
-   * Supports fuzzy matching via acceptableAnswers.
+   * Supports fuzzy matching via acceptableAnswers (trim, case and inner
+   * whitespace are ignored). An empty answer never verifies.
+   *
+   * `pipeline` mode: only ids from `getChallenge()` verify, until they expire,
+   * are solved (one-shot) or run out of attempts. The attempt is counted
+   * before the comparison, and every expected answer is compared in constant
+   * time.
    */
   verifyAnswer(challengeId: string, answer: string): boolean {
-    const challenge = this.pool.find((c) => c.id === challengeId)
-    if (!challenge) return false
-
-    const normalizedAnswer = answer.trim().toLowerCase()
-    const acceptable = [challenge.answer, ...(challenge.acceptableAnswers ?? [])].map((a) =>
-      a.toLowerCase(),
-    )
-
-    return acceptable.includes(normalizedAnswer)
+    if (typeof challengeId !== 'string' || typeof answer !== 'string') return false
+    return this.pipelineMode
+      ? this.verifyIssued(challengeId, answer, this.pipelineMode.maxAttempts)
+      : this.verifyLegacy(challengeId, answer)
   }
 
   /** Get current pool size */
@@ -546,7 +813,18 @@ export class ImageChallengePool {
     return this.pool.length
   }
 
-  /** Destroy the pool and stop rotation */
+  /** `pipeline` mode: number of live (not yet solved, expired or evicted) issued instances. */
+  get issuedCount(): number {
+    this.pruneIssued(Date.now())
+    return this.issued.size
+  }
+
+  /** Generated providers: how many images joined the pool, were rejected by `validate`, or failed. */
+  get stats(): ImageChallengePoolStats {
+    return { ...this.counters }
+  }
+
+  /** Destroy the pool and stop rotation. Also forgets every issued instance. */
   destroy(): void {
     if (this.rotationTimer) {
       clearInterval(this.rotationTimer)
@@ -554,9 +832,105 @@ export class ImageChallengePool {
     }
     this.pool = []
     this.usedIds.clear()
+    this.issued.clear()
+    this.attempts.clear()
   }
 
   // ---- Private helpers ----
+
+  private pick(): ImageChallenge | null {
+    const available = this.pool.filter((c) => !this.usedIds.has(c.id))
+    if (available.length === 0) {
+      // Reset used set if all have been used
+      this.usedIds.clear()
+      if (this.pool.length === 0) return null
+      return pickRandom(this.pool)
+    }
+
+    const challenge = pickRandom(available)
+    this.usedIds.add(challenge.id)
+    return challenge
+  }
+
+  private issue(base: ImageChallenge): ImageChallenge {
+    const mode = this.pipelineMode!
+    const now = Date.now()
+    const seed = randomHex(16)
+    const pipeline = buildImagePipeline(mode.difficulty)
+    const visualAnswer = normaliseVisualAnswer(base.answer)
+    const visuals = unique([
+      visualAnswer,
+      ...(base.acceptableAnswers ?? []).map(normaliseVisualAnswer),
+    ])
+    const expected = unique(visuals.map((v) => computeImageAnswer(seed, pipeline, v)))
+    const challenge: ImageChallenge = {
+      ...base,
+      id: newId(),
+      answer: expected[0],
+      acceptableAnswers: expected.slice(1),
+      visualAnswer,
+      seed,
+      pipeline,
+      issuedAt: now,
+      expiresAt: now + mode.ttlMs,
+      inputFormat: IMAGE_INPUT_FORMAT,
+    }
+
+    this.pruneIssued(now)
+    while (this.issued.size >= mode.maxIssued) {
+      const oldest = this.issued.keys().next().value as string
+      this.issued.delete(oldest)
+    }
+    // Snapshot of the expected outputs: pool rotation cannot orphan it.
+    this.issued.set(challenge.id, { expected, expiresAt: challenge.expiresAt!, attempts: 0 })
+    return challenge
+  }
+
+  private verifyIssued(id: string, answer: string, maxAttempts: number): boolean {
+    const now = Date.now()
+    const entry = this.issued.get(id)
+    if (!entry) return false
+    if (now > entry.expiresAt) {
+      this.issued.delete(id)
+      return false
+    }
+    entry.attempts++ // counted before comparing
+    const submitted = normaliseBasic(answer)
+    let ok = false
+    if (submitted !== '') {
+      for (const e of entry.expected) {
+        // no early exit: every expected answer is compared
+        if (constantTimeEqual(submitted, e)) ok = true
+      }
+    }
+    if (ok || entry.attempts >= maxAttempts) this.issued.delete(id)
+    return ok
+  }
+
+  private verifyLegacy(id: string, answer: string): boolean {
+    const challenge = this.pool.find((c) => c.id === id)
+    if (!challenge) return false
+
+    if (this.legacyMaxAttempts !== undefined) {
+      const used = (this.attempts.get(id) ?? 0) + 1
+      this.attempts.set(id, used)
+      if (used > this.legacyMaxAttempts) return false
+    }
+
+    const normalizedAnswer = normaliseBasic(answer)
+    if (normalizedAnswer === '') return false
+    const acceptable = [challenge.answer, ...(challenge.acceptableAnswers ?? [])].map(
+      normaliseBasic,
+    )
+    return acceptable.includes(normalizedAnswer)
+  }
+
+  /** Drop expired issued instances (lazy: called on issue, never on a timer). */
+  private pruneIssued(now: number): void {
+    for (const [id, entry] of this.issued) {
+      if (now > entry.expiresAt) this.issued.delete(id)
+    }
+  }
 
   private async fillPool(): Promise<void> {
     const needed = this.config.poolSize - this.pool.length
@@ -586,10 +960,17 @@ export class ImageChallengePool {
       this.config.difficulty,
     )
 
-    try {
-      const { imageUrl, metadata } = await this.generateImage(prompt, index)
-      return {
-        id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    for (let attempt = 0; attempt <= this.config.retries; attempt++) {
+      let imageUrl: string
+      let metadata: Record<string, unknown> | undefined
+      try {
+        ;({ imageUrl, metadata } = await this.generateImage(prompt, index))
+      } catch {
+        this.counters.failed++
+        continue
+      }
+      const challenge: ImageChallenge = {
+        id: newId(),
         type,
         imageUrl,
         question,
@@ -600,9 +981,22 @@ export class ImageChallengePool {
         acceptableAnswers,
         metadata,
       }
-    } catch {
-      return null
+      if (this.config.validate) {
+        let accepted = false
+        try {
+          accepted = (await this.config.validate(challenge)) === true
+        } catch {
+          accepted = false
+        }
+        if (!accepted) {
+          this.counters.rejected++
+          continue
+        }
+      }
+      this.counters.generated++
+      return challenge
     }
+    return null
   }
 
   private async generateImage(
@@ -650,6 +1044,8 @@ export class ImageChallengePool {
     const removeCount = Math.ceil(this.pool.length * 0.2)
     this.pool.splice(0, removeCount)
     this.usedIds.clear()
+    const live = new Set(this.pool.map((c) => c.id))
+    for (const id of this.attempts.keys()) if (!live.has(id)) this.attempts.delete(id)
     await this.fillPool()
   }
 }

@@ -833,6 +833,44 @@ Six challenge types are supported: `object_count`, `spatial_reasoning`, `color_i
 
 > **Warning:** The `openai` and `stability` providers are not yet implemented and will throw at runtime. Use `custom` or `static` providers instead. (Direct integration with these SaaS APIs is planned for a future release.)
 
+Static entries are validated by `initialize()`: an empty `imageUrl`, `question` or answer, or an unknown `type`, throws `ImageChallengePool: static image <i>: <reason>`. An empty submission never verifies. Generated providers accept `retries` (default 0) and a `validate(challenge)` hook, which can reject an image (for example, when your vision model can't answer the question). Counts are in `pool.stats`.
+
+### Vision + pipeline mode (unreleased)
+
+With `pipeline: true`, every `getChallenge()` issues a fresh instance: a new random id and seed, a short pipeline of operations ending in `sha256 → substring(0, 8)`, and an expiry. The answer is the pipeline run on `seed + ':' + <what is in the image>`, so the solver needs vision (to read the picture) and tools (to run the pipeline). A multimodal agent does this in seconds. A human can read the picture but can't do SHA-256 by hand before the challenge expires.
+
+```ts
+import { ImageChallengePool, toPublicChallenge, solveImageChallenge } from 'imrobot/core'
+
+const pool = new ImageChallengePool({
+  provider: { type: 'static', images },   // your verified, pre-generated pool
+  pipeline: true,                         // or { difficulty: 'hard' }
+  // ttlMs: 60_000, maxAttempts: 1, maxIssued: 10_000  (defaults)
+})
+await pool.initialize()
+
+// Server: issue, send only the public part
+const challenge = pool.getChallenge()!
+const pub = toPublicChallenge(challenge)  // no answer, acceptable answers, visual answer or prompt
+res.json(pub)
+
+// Agent: look, then compute
+const seen = await myVisionModel(pub.imageUrl, pub.question)   // e.g. "3"
+const answer = solveImageChallenge(pub, seen)                  // e.g. "3fa92c1d"
+
+// Server: one-shot, expires, constant-time compare
+pool.verifyAnswer(pub.id, answer)
+```
+
+Python agents can solve these with `imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)`. The normalisation is: trim, lower-case, single spaces, and a number word that is the whole answer becomes digits. Shared test vectors keep both languages in step (`test/fixtures/image-pipeline-vectors.json`).
+
+Limits, stated plainly:
+
+- **Strength comes from the picture, not the 8 characters.** A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That's why `maxAttempts` defaults to 1. Prefer open-vocabulary types such as `text_recognition` and `odd_one_out`.
+- **Issued instances live in this process's memory.** On several instances or serverless, route verification back to the process that issued (sticky sessions).
+- **Rate-limit issuing.** Above `maxIssued`, the oldest live instances are evicted, so a flood of requests could push out real users' challenges.
+- Visual answers must be printable ASCII in this mode; `initialize()` checks this.
+
 ## OpenTelemetry metrics
 
 `ChallengeOTelExporter` (exported from `imrobot/server`) bridges the in-memory `ChallengeAnalytics` tracker to any OpenTelemetry-compatible backend — Datadog, Grafana, Prometheus, or any OTLP endpoint.
