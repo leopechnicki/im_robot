@@ -117,4 +117,19 @@ describe('styles', () => {
       expect(resolved).not.toContain('var(--imrobot-')
     }
   })
+
+  it('gives touch screens 44 px targets in the standard size only', () => {
+    const touch = '@media (max-width: 480px), (pointer: coarse)'
+    for (const name of ['light', 'dark'] as const) {
+      const css = getStyles(name)
+      const at = css.indexOf(touch)
+      expect(at).toBeGreaterThanOrEqual(0)
+      const block = css.slice(at, css.indexOf('}', at))
+      for (const sel of ['.imrobot-input', '.imrobot-btn', '.imrobot-status button']) {
+        expect(block).toContain(sel)
+      }
+      expect(block).toContain('min-height: 44px;')
+      expect(getStyles(name, 'compact')).not.toContain(touch)
+    }
+  })
 })

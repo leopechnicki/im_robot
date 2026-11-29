@@ -241,7 +241,7 @@ Card: step number (mono 12 in a 28px `--accent-tint` circle), h3, body (max 3 li
 
 ### 5.4 Vision + pipeline (`#vision`)
 Eyebrow `EXPERIMENTAL · IMAGE CHALLENGES`, h2 "See it. Then compute it.", lead "A real image, a question, and a pipeline that takes your answer
-as input. You can count the cups. You can't SHA-256 in your head before the clock runs out."
+as input. You can count the apples. You can't SHA-256 in your head before the clock runs out."
 
 **Desktop:** a single card (`--surface`, `--r-lg`, padding 32), inner 12-col: image cols 1-5 (square, max 440px, `--r-md`, 1px `--border`),
 panel cols 6-12. **Mobile:** image full width (square), panel below, padding 20.
@@ -258,7 +258,7 @@ Panel, top to bottom, as three numbered steps (step label = mono eyebrow):
   `{ id, type, imageUrl, question, difficulty, dimensions, seed, pipeline: [...], issuedAt, expiresAt, inputFormat }` (exactly `getPublicChallenge()`; no `sig`, the pool is not HMAC-signed). Never `answer`, `acceptableAnswers`, `visualAnswer` or `generationPrompt` (audit L1).
   Caption under it: "No answer in here. That's the point."
 - Honesty note (small, `--text-subtle`, info icon, always visible under the card, max 72ch): "Images are generated with FLUX and every label was
-  blind-checked before it joined the pool. No vision model runs in your browser: the agent's LOOK step replays a real model's recorded blind
+  blind-checked by two models, then each picture was reviewed again for defects before it joined the pool. No vision model runs in your browser: the agent's LOOK step replays a real model's recorded blind
   answer for this image (with its measured time), then the pipeline runs live. This demo verifies in your browser; in production the pool and
   the check stay on your server."
 
@@ -324,7 +324,7 @@ Eyebrow `FOR AGENTS`, h2 "Get your agent through the gate.", lead "One call solv
 h2 "Fair questions." Single column, max 760px, `<details>` items (summary 18px Space Grotesk 600, 56px min height, chevron SVG rotates 180°).
 1. "Can't a human just write a script?" → "Yes. Then they're running a robot, and a robot is what you asked for. imrobot proves capability, not identity. For identity, use Web Bot Auth signatures."
 2. "Why not just block bots with Turnstile?" → "Different job. Turnstile keeps agents out; imrobot lets the right ones in and gives your API a token to check."
-3. "Is the image challenge real?" → "The images are real FLUX output, each label blind-checked by two independent model reads. The demo agent replays a real model's recorded answer (no vision model runs in your browser), then computes the pipeline live. It's new and unreleased; its strength is how many answers the picture allows, so prefer signs and odd-one-out over small counts."
+3. "Is the image challenge real?" → "The images are real FLUX output, each label blind-checked by two independent model reads, then each picture reviewed again for defects. The demo agent replays a real model's recorded answer (no vision model runs in your browser), then computes the pipeline live. It's new and unreleased; its strength is how many answers the picture allows, so prefer signs and odd-one-out over small counts."
 4. "What does the demo store?" → "Your score, theme and language, in this browser's localStorage. No cookies, no analytics calls, no backend."
 5. "How does it compare to BOTCHA, Turingate and HATCHA?" → 2 lines + link to the README comparison table.
 

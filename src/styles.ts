@@ -277,6 +277,20 @@ export function getStyles(theme: 'light' | 'dark', size?: WidgetSize): string {
     }
     ${
       size === 'compact'
+        ? ''
+        : `
+    /* Touch: 44 px targets on small or coarse-pointer screens (standard size only). */
+    @media (max-width: 480px), (pointer: coarse) {
+      .imrobot-input,
+      .imrobot-btn,
+      .imrobot-status button {
+        min-height: 44px;
+      }
+    }
+    `
+    }
+    ${
+      size === 'compact'
         ? `
     /* ── Compact mode overrides ── */
     .imrobot {

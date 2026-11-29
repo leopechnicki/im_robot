@@ -1,1 +1,452 @@
-[]
+[
+  {
+    "id": "dee07657d1bb",
+    "type": "object_count",
+    "question": "How many apples are in the image?",
+    "answer": "2",
+    "acceptableAnswers": ["two"],
+    "file": "/pool/dee07657d1bb.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "2",
+      "seconds": 3.6
+    }
+  },
+  {
+    "id": "9d38c7edf277",
+    "type": "object_count",
+    "question": "How many candles are in the image?",
+    "answer": "7",
+    "acceptableAnswers": ["seven"],
+    "file": "/pool/9d38c7edf277.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "7",
+      "seconds": 3.5
+    }
+  },
+  {
+    "id": "d46e1030e73d",
+    "type": "object_count",
+    "question": "How many blocks are in the image?",
+    "answer": "3",
+    "acceptableAnswers": ["three"],
+    "file": "/pool/d46e1030e73d.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "3",
+      "seconds": 3.7
+    }
+  },
+  {
+    "id": "4f427b83cf96",
+    "type": "object_count",
+    "question": "How many rubber ducks are in the image?",
+    "answer": "4",
+    "acceptableAnswers": ["four"],
+    "file": "/pool/4f427b83cf96.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "4",
+      "seconds": 3.4
+    }
+  },
+  {
+    "id": "963589a9a5f7",
+    "type": "object_count",
+    "question": "How many eggs are in the image?",
+    "answer": "5",
+    "acceptableAnswers": ["five"],
+    "file": "/pool/963589a9a5f7.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "5",
+      "seconds": 4.8
+    }
+  },
+  {
+    "id": "3cefdd8cca36",
+    "type": "object_count",
+    "question": "How many lemons are in the image?",
+    "answer": "6",
+    "acceptableAnswers": ["six"],
+    "file": "/pool/3cefdd8cca36.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "6",
+      "seconds": 3.8
+    }
+  },
+  {
+    "id": "58403227fb37",
+    "type": "object_count",
+    "question": "How many mugs are in the image?",
+    "answer": "3",
+    "acceptableAnswers": ["three"],
+    "file": "/pool/58403227fb37.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "3",
+      "seconds": 3.6
+    }
+  },
+  {
+    "id": "761ec5335163",
+    "type": "object_count",
+    "question": "How many oranges are in the image?",
+    "answer": "2",
+    "acceptableAnswers": ["two"],
+    "file": "/pool/761ec5335163.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "2",
+      "seconds": 4.0
+    }
+  },
+  {
+    "id": "39de2d5c8008",
+    "type": "object_count",
+    "question": "How many pine cones are in the image?",
+    "answer": "4",
+    "acceptableAnswers": ["four"],
+    "file": "/pool/39de2d5c8008.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "4",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "2387018918e7",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "banana",
+    "acceptableAnswers": ["the banana", "a banana"],
+    "file": "/pool/2387018918e7.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Banana",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "190a8bd71fea",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "carrot",
+    "acceptableAnswers": ["the carrot", "a carrot"],
+    "file": "/pool/190a8bd71fea.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Carrot",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "554e42a77d3c",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "fork",
+    "acceptableAnswers": ["the fork", "a fork"],
+    "file": "/pool/554e42a77d3c.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Fork",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "7b04f8d7ea2e",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "golf ball",
+    "acceptableAnswers": ["the golf ball", "a golf ball", "ball"],
+    "file": "/pool/7b04f8d7ea2e.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Golf ball",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "adb49d64fbdb",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "light bulb",
+    "acceptableAnswers": ["the light bulb", "a light bulb", "bulb"],
+    "file": "/pool/adb49d64fbdb.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Light bulb",
+      "seconds": 3.7
+    }
+  },
+  {
+    "id": "bb57c2e43b79",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "rubber duck",
+    "acceptableAnswers": ["the rubber duck", "a rubber duck", "duck"],
+    "file": "/pool/bb57c2e43b79.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Rubber duck",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "e15e8bce635b",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "sneaker",
+    "acceptableAnswers": ["the sneaker", "a sneaker", "shoe", "the shoe", "a shoe"],
+    "file": "/pool/e15e8bce635b.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Sneaker",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "9e0233796b7d",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "spoon",
+    "acceptableAnswers": ["the spoon", "a spoon"],
+    "file": "/pool/9e0233796b7d.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Spoon",
+      "seconds": 3.8
+    }
+  },
+  {
+    "id": "cd5e9c8365c1",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "strawberry",
+    "acceptableAnswers": ["the strawberry", "a strawberry"],
+    "file": "/pool/cd5e9c8365c1.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Strawberry",
+      "seconds": 4.1
+    }
+  },
+  {
+    "id": "e4a6ba6b5f6e",
+    "type": "odd_one_out",
+    "question": "Which object does not belong with the others?",
+    "answer": "tennis ball",
+    "acceptableAnswers": ["the tennis ball", "a tennis ball", "ball"],
+    "file": "/pool/e4a6ba6b5f6e.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "Tennis ball",
+      "seconds": 3.5
+    }
+  },
+  {
+    "id": "64dc7bf9659d",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "agent",
+    "acceptableAnswers": [],
+    "file": "/pool/64dc7bf9659d.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "AGENT",
+      "seconds": 4.4
+    }
+  },
+  {
+    "id": "4a759e211582",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "cipher",
+    "acceptableAnswers": [],
+    "file": "/pool/4a759e211582.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "CIPHER",
+      "seconds": 3.8
+    }
+  },
+  {
+    "id": "cca75aacd098",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "neon",
+    "acceptableAnswers": [],
+    "file": "/pool/cca75aacd098.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "NEON",
+      "seconds": 3.5
+    }
+  },
+  {
+    "id": "285404485838",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "orbit",
+    "acceptableAnswers": [],
+    "file": "/pool/285404485838.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "ORBIT",
+      "seconds": 3.9
+    }
+  },
+  {
+    "id": "d07b007a7517",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "pixel",
+    "acceptableAnswers": [],
+    "file": "/pool/d07b007a7517.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "PIXEL",
+      "seconds": 4.0
+    }
+  },
+  {
+    "id": "f257e2c1eeec",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "proof",
+    "acceptableAnswers": [],
+    "file": "/pool/f257e2c1eeec.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "PROOF",
+      "seconds": 5.6
+    }
+  },
+  {
+    "id": "67566af00d22",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "qubit",
+    "acceptableAnswers": [],
+    "file": "/pool/67566af00d22.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "QUBIT",
+      "seconds": 4.0
+    }
+  },
+  {
+    "id": "76c19941da56",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "robot",
+    "acceptableAnswers": [],
+    "file": "/pool/76c19941da56.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "ROBOT",
+      "seconds": 3.7
+    }
+  },
+  {
+    "id": "0436a5764d50",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "signal",
+    "acceptableAnswers": [],
+    "file": "/pool/0436a5764d50.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "SIGNAL",
+      "seconds": 4.5
+    }
+  },
+  {
+    "id": "db8b6fd7e213",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "token",
+    "acceptableAnswers": [],
+    "file": "/pool/db8b6fd7e213.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "TOKEN",
+      "seconds": 4.1
+    }
+  },
+  {
+    "id": "5fd2c3b90e4f",
+    "type": "text_recognition",
+    "question": "What word is written on the sign?",
+    "answer": "vector",
+    "acceptableAnswers": [],
+    "file": "/pool/5fd2c3b90e4f.webp",
+    "width": 512,
+    "height": 512,
+    "recorded": {
+      "model": "claude-sonnet-5-5",
+      "answer": "VECTOR",
+      "seconds": 4.0
+    }
+  }
+]

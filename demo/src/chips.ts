@@ -1,4 +1,5 @@
 import { formatOperation, type Operation } from 'imrobot/core'
+import { chipValue } from './format'
 
 /** The signature element (DESIGN 5.3): mono chips joined by arrows. */
 export type ChipState = 'idle' | 'active' | 'done' | 'failed'
@@ -52,8 +53,9 @@ export function setChip(chip: HTMLElement, state: ChipState, value?: string): vo
   if (value !== undefined) {
     const v = chip.querySelector<HTMLElement>('.chip-value')
     if (v) {
-      v.textContent = value
-      v.title = value
+      const shown = chipValue(value)
+      v.textContent = shown
+      v.title = shown
     }
   }
 }

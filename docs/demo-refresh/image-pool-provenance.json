@@ -1,0 +1,666 @@
+{
+  "generated": "2026-11-29/30",
+  "pipeline": "crew/data/tmp/imrobot_pool (leo-agents)",
+  "images": [
+    {
+      "file": "/pool/dee07657d1bb.webp",
+      "sha256": "dee07657d1bb37f1fdda11686a9d0d4b2ff9920a448aa0117a8f495ebb182072",
+      "bytes": 4434,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "Exactly two (2) red apples, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "2",
+          "seconds": 3.6
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "2",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/9d38c7edf277.webp",
+      "sha256": "9d38c7edf2773b3576bd1d6fd002cc216abeb2b31a52d13682119472241cf7ff",
+      "bytes": 2972,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "Exactly seven (7) lit candles, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "7",
+          "seconds": 3.5
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "7",
+          "seconds": 4.6
+        }
+      }
+    },
+    {
+      "file": "/pool/d46e1030e73d.webp",
+      "sha256": "d46e1030e73d024a95d51ea2dd9862d6259e2eaebe77912f7af1046d1c802c9f",
+      "bytes": 3382,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "Exactly three (3) blue wooden toy blocks, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "3",
+          "seconds": 3.7
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "3",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/4f427b83cf96.webp",
+      "sha256": "4f427b83cf96d6a95b9522f89f458661d4ca3d7693721ba0719d29963f5b8256",
+      "bytes": 4650,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "Exactly four (4) yellow rubber ducks, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "4",
+          "seconds": 3.4
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "4",
+          "seconds": 5.2
+        }
+      }
+    },
+    {
+      "file": "/pool/963589a9a5f7.webp",
+      "sha256": "963589a9a5f7dd184f7ffc687b2e07855c9ee308c3933ab6b3a2cf71a5a6e3b7",
+      "bytes": 4836,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "Exactly five (5) brown eggs, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "5",
+          "seconds": 4.8
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "5",
+          "seconds": 4.9
+        }
+      }
+    },
+    {
+      "file": "/pool/3cefdd8cca36.webp",
+      "sha256": "3cefdd8cca368c9bef59f6f568df6565b99b59282c269badfb5d07e6d360803c",
+      "bytes": 6148,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "Exactly six (6) lemons, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "6",
+          "seconds": 3.8
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "6",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/58403227fb37.webp",
+      "sha256": "58403227fb37e5b509da6f81eab57e89aa3a1cbe753e0dd7293486b61454aa2f",
+      "bytes": 2784,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261131,
+      "width_generated": 768,
+      "prompt": "Exactly three (3) white coffee mugs, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "3",
+          "seconds": 3.6
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "3",
+          "seconds": 6.3
+        }
+      }
+    },
+    {
+      "file": "/pool/761ec5335163.webp",
+      "sha256": "761ec53351637f51f849a0e72326131803a0ae36f58d78b832919360e447cb15",
+      "bytes": 4210,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261131,
+      "width_generated": 768,
+      "prompt": "Exactly two (2) oranges, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "2",
+          "seconds": 4.0
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "2",
+          "seconds": 4.8
+        }
+      }
+    },
+    {
+      "file": "/pool/39de2d5c8008.webp",
+      "sha256": "39de2d5c800891b02d7333b8008363c371a503c7352cd81bedab92d78a9cb28e",
+      "bytes": 11778,
+      "type": "object_count",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "Exactly four (4) pine cones, clearly separated from each other with space between them, nothing else in the frame, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "4",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "4",
+          "seconds": 5.0
+        }
+      }
+    },
+    {
+      "file": "/pool/2387018918e7.webp",
+      "sha256": "2387018918e77ae24d07dd6cc194cc00551e83333617f7364fc049ea27a6a08e",
+      "bytes": 5330,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four green apples and one banana among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Banana",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "banana",
+          "seconds": 5.5
+        }
+      }
+    },
+    {
+      "file": "/pool/190a8bd71fea.webp",
+      "sha256": "190a8bd71feae0de550e9d4b25433fb67cf595cfff0fb3696de1ef7a6ea84e67",
+      "bytes": 2914,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four blue toy blocks and one carrot among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Carrot",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "carrot",
+          "seconds": 5.9
+        }
+      }
+    },
+    {
+      "file": "/pool/554e42a77d3c.webp",
+      "sha256": "554e42a77d3cfe5a2ff7bcdcb9023da574aceb5efe7aa97c8ddf14d892cb1eaf",
+      "bytes": 2442,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four pencils and one fork among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Fork",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "fork",
+          "seconds": 4.8
+        }
+      }
+    },
+    {
+      "file": "/pool/7b04f8d7ea2e.webp",
+      "sha256": "7b04f8d7ea2e8b148ff1ded9fdccd453ffea7bced6c36be0cb7984e9da30ec69",
+      "bytes": 4540,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four eggs and one golf ball among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Golf ball",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "golf ball",
+          "seconds": 5.1
+        }
+      }
+    },
+    {
+      "file": "/pool/adb49d64fbdb.webp",
+      "sha256": "adb49d64fbdb1cd2328899bc73c99c3ee7cdb7c1bb52d32ee2c953b9060c4503",
+      "bytes": 3454,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four oranges and one light bulb among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Light bulb",
+          "seconds": 3.7
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "Light bulb",
+          "seconds": 4.7
+        }
+      }
+    },
+    {
+      "file": "/pool/bb57c2e43b79.webp",
+      "sha256": "bb57c2e43b79434c0cf23331d96f7ecfaea63b11dbc8a5ac4c84ff180a7e866b",
+      "bytes": 4052,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four lemons and one rubber duck among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Rubber duck",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "rubber duck",
+          "seconds": 6.0
+        }
+      }
+    },
+    {
+      "file": "/pool/e15e8bce635b.webp",
+      "sha256": "e15e8bce635bb6e65eace8aad6bcd312fd4663e2f52b7d427a06660abe7e19e2",
+      "bytes": 4682,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261131,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four white teacups and one sneaker among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Sneaker",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "Sneaker",
+          "seconds": 5.1
+        }
+      }
+    },
+    {
+      "file": "/pool/9e0233796b7d.webp",
+      "sha256": "9e0233796b7da89b779a209e11674719d0cc74651226da70139694c90243dc82",
+      "bytes": 7072,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four chess pawns and one spoon among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Spoon",
+          "seconds": 3.8
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "spoon",
+          "seconds": 5.6
+        }
+      }
+    },
+    {
+      "file": "/pool/cd5e9c8365c1.webp",
+      "sha256": "cd5e9c8365c14cc7789b4e356d07b0fcd1da5c1760ede51b5447d9c9a19c02ad",
+      "bytes": 12378,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four pine cones and one strawberry among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Strawberry",
+          "seconds": 4.1
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "Strawberry",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/e4a6ba6b5f6e.webp",
+      "sha256": "e4a6ba6b5f6ed6709fb1e41f0d0b6dd114a524bae8750712a0206e11d27fe247",
+      "bytes": 5596,
+      "type": "odd_one_out",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "A neat straight row of five objects on a table: four red tomatoes and one tennis ball among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "Tennis ball",
+          "seconds": 3.5
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "Tennis ball",
+          "seconds": 5.2
+        }
+      }
+    },
+    {
+      "file": "/pool/64dc7bf9659d.webp",
+      "sha256": "64dc7bf9659d96dee9b3b9a9aaf6e82dc04622f4a0aecf93a3ad29975357a81f",
+      "bytes": 15948,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "a glowing neon sign on a dark wall with the single word \"AGENT\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "AGENT",
+          "seconds": 4.4
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "AGENT",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/4a759e211582.webp",
+      "sha256": "4a759e211582d26b950875c517eef375ba85f55bc7c199ebc9114bc9da6eb884",
+      "bytes": 20448,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "a white shop sign above a doorway with the single word \"CIPHER\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "CIPHER",
+          "seconds": 3.8
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "CIPHER",
+          "seconds": 4.9
+        }
+      }
+    },
+    {
+      "file": "/pool/cca75aacd098.webp",
+      "sha256": "cca75aacd098adfdbd3ad61f04aa32c0dc1847a81492b404870d91ae770e6123",
+      "bytes": 18828,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261131,
+      "width_generated": 768,
+      "prompt": "a white shop sign above a doorway with the single word \"NEON\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "NEON",
+          "seconds": 3.5
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "NEON",
+          "seconds": 6.0
+        }
+      }
+    },
+    {
+      "file": "/pool/285404485838.webp",
+      "sha256": "285404485838482e11eb1d9f308705a6be77817fe93ccb04010e5582f05fcb71",
+      "bytes": 18328,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "a glowing neon sign on a dark wall with the single word \"ORBIT\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "ORBIT",
+          "seconds": 3.9
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "ORBIT",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/d07b007a7517.webp",
+      "sha256": "d07b007a75177c16cfb864ad1beb4bb4b832c80f34ec0eb4747b95080f0e417c",
+      "bytes": 39558,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261131,
+      "width_generated": 768,
+      "prompt": "a hand-painted wooden sign hanging on a brick wall with the single word \"PIXEL\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "PIXEL",
+          "seconds": 4.0
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "PIXEL",
+          "seconds": 5.8
+        }
+      }
+    },
+    {
+      "file": "/pool/f257e2c1eeec.webp",
+      "sha256": "f257e2c1eeec0bfa0797ca018fb0474d11e6e29f70536fa1ab0c8097ec3a97b4",
+      "bytes": 35582,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "a chalkboard sign on a cafe pavement with the single word \"PROOF\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "PROOF",
+          "seconds": 5.6
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "PROOF",
+          "seconds": 5.4
+        }
+      }
+    },
+    {
+      "file": "/pool/67566af00d22.webp",
+      "sha256": "67566af00d2232747f19ea34965e77613685ad4239b94dc85fd71940a347f616",
+      "bytes": 36644,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261129,
+      "width_generated": 768,
+      "prompt": "a chalkboard sign on a cafe pavement with the single word \"QUBIT\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "QUBIT",
+          "seconds": 4.0
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "QUBIT",
+          "seconds": 5.3
+        }
+      }
+    },
+    {
+      "file": "/pool/76c19941da56.webp",
+      "sha256": "76c19941da567455c5a67b5e9088795920a09a647747606557dc3d356e1b7c10",
+      "bytes": 39876,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "a hand-painted wooden sign hanging on a brick wall with the single word \"ROBOT\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "ROBOT",
+          "seconds": 3.7
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "ROBOT",
+          "seconds": 5.1
+        }
+      }
+    },
+    {
+      "file": "/pool/0436a5764d50.webp",
+      "sha256": "0436a5764d5049a1001b75bc2da73f3acfa40e2d62fec270186c815ea275379a",
+      "bytes": 35952,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "a hand-painted wooden sign hanging on a brick wall with the single word \"SIGNAL\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "SIGNAL",
+          "seconds": 4.5
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "SIGNAL",
+          "seconds": 5.4
+        }
+      }
+    },
+    {
+      "file": "/pool/db8b6fd7e213.webp",
+      "sha256": "db8b6fd7e21303f812e2cb5a7382fadd7ddd17e0cc6d7c2677644b4ae2d6cb34",
+      "bytes": 23270,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261131,
+      "width_generated": 768,
+      "prompt": "a white shop sign above a doorway with the single word \"TOKEN\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "TOKEN",
+          "seconds": 4.1
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "TOKEN",
+          "seconds": 5.2
+        }
+      }
+    },
+    {
+      "file": "/pool/5fd2c3b90e4f.webp",
+      "sha256": "5fd2c3b90e4f688d582df829da90d679246ea78ef7a02b0694c9f6b5cef037cb",
+      "bytes": 12654,
+      "type": "text_recognition",
+      "generator": "FLUX.1-schnell (local ComfyUI)",
+      "seed": 20261130,
+      "width_generated": 768,
+      "prompt": "a glowing neon sign on a dark wall with the single word \"VECTOR\" in large bold capital letters, centred, perfectly legible, photo, sharp focus",
+      "blind_reads": {
+        "A": {
+          "model": "claude-sonnet-5-5",
+          "answer": "VECTOR",
+          "seconds": 4.0
+        },
+        "B": {
+          "model": "claude-opus-5-5",
+          "answer": "VECTOR",
+          "seconds": 6.1
+        }
+      }
+    }
+  ]
+}

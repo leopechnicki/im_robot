@@ -34,6 +34,7 @@ New opt-in features, so the next release should be a minor (0.10.0).
 - Widget: a disabled Verify button is drawn as a muted outlined button (surface background, muted text) instead of the accent at 50% opacity, which left white text on a pale accent in the light theme.
 - Widget: the answer row wraps on a narrow host: the input keeps at least 200 px and Verify drops below it at full width, instead of overflowing the widget border.
 - Widget footer text 11 px → 12 px (standard size; compact keeps its own smaller size).
+- Widget (standard size): on screens up to 480 px wide or with a coarse pointer, the answer input, Verify and "try again" are at least 44 px tall.
 - Image challenge ids come from `crypto.getRandomValues` (`img_` + 24 hex chars). The challenge pick and Picsum's
   random seed use crypto randomness instead of `Math.random`.
 - Default-mode answer matching also collapses inner whitespace (`"red  apple"` matches `"red apple"`).

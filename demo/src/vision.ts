@@ -206,6 +206,7 @@ export async function startVision(section: HTMLElement, manifest: unknown): Prom
     recorded.hidden = true
     input.value = ''
     question.textContent = c.question
+    question.removeAttribute('data-placeholder')
     chips = renderChain(chain, [
       { label: 'answer', spoken: 'your answer', human: true },
       ...opChips(c.pipeline),

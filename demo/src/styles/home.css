@@ -424,10 +424,11 @@ h3 {
 }
 .duel-slot {
   min-height: 236px;
-  transition: opacity var(--t-fast) var(--ease);
+  transition: filter var(--t-fast) var(--ease);
 }
+/* Spent after a miss: desaturated, not faded, so its text keeps full contrast. */
 .duel-slot[inert] {
-  opacity: 0.5;
+  filter: saturate(0.3);
 }
 .duel-caption {
   display: flex;
@@ -655,6 +656,43 @@ details[open] > summary .chev {
   height: 100%;
   object-fit: cover;
   transition: opacity var(--t-base) var(--ease);
+}
+/* base.css sets img { display: block }, which beats the UA's [hidden]: keep the
+   unloaded image (no src yet, alt text only) out of the frame. */
+.vision-frame img[hidden] {
+  display: none;
+}
+/* Before the first issue: the question and the chain are placeholder bars, not text. */
+#vision-question[data-placeholder],
+.vision-steps .chain:empty {
+  display: block;
+  width: min(100%, 410px); /* the answer row's width: one right edge for the column */
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, transparent, var(--border), transparent) 0 0 / 200% 100%
+    no-repeat var(--surface-2);
+  animation: shimmer 1.2s linear 4;
+}
+#vision-question[data-placeholder] {
+  height: 1.4em;
+}
+.vision-steps .chain:empty {
+  height: 36px;
+}
+/* Nothing to inspect until an image is issued. */
+.vision-card[data-state='loading'] .disclosure {
+  visibility: hidden;
+}
+.vision-card[data-state='loading'] .vision-msg::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--s-2);
+  vertical-align: -2px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 700ms linear infinite;
 }
 .skeleton {
   position: absolute;
@@ -1317,7 +1355,10 @@ details[open] > summary .chev {
 @media (prefers-reduced-motion: reduce) {
   .bump,
   .duel-result > span,
-  .skeleton {
+  .skeleton,
+  #vision-question[data-placeholder],
+  .vision-steps .chain:empty,
+  .vision-card[data-state='loading'] .vision-msg::before {
     animation: none;
   }
   .track-fill {

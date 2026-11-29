@@ -661,7 +661,8 @@ td a:hover,
   align-items: flex-start;
   gap: 6px;
 }
-.chain li + li::before {
+/* The arrow trails its chip, so a wrapped row ends with an arrow and never starts with one. */
+.chain li:not(:last-child)::after {
   content: '\2192';
   color: var(--text-subtle);
   font-family: var(--font-mono);
