@@ -121,7 +121,9 @@ jobs:
   # GITHUB_TOKEN may start workflow_dispatch runs (the one event it can start).
   # The job then waits until npm serves the version, so a failed publish still
   # turns this run red through the guard. The wait covers publish.yml's own
-  # release gate (the full matrix runs again there before the upload).
+  # release gate (the full matrix runs again there before the upload). The
+  # macOS runner queue alone has taken 40+ minutes, so it waits up to 2 h (the
+  # job's default limit is 6 h); a timeout is a red run, never an unsafe publish.
   publish:
     needs: release
     if: needs.release.outputs.publish_npm == 'true'
@@ -152,7 +154,7 @@ jobs:
       - name: Wait until npm serves the version
         env:
           VERSION: ${{ needs.release.outputs.version }}
-        run: node scripts/release-plan.mjs verify --npm "$VERSION" --timeout-s 3600
+        run: node scripts/release-plan.mjs verify --npm "$VERSION" --timeout-s 7200
 
   # Own job so a failing bump PR can never hold back the npm publish.
   bump:
