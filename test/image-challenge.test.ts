@@ -53,7 +53,7 @@ describe('IMAGE_CHALLENGE_TEMPLATES', () => {
     }
     const easyMax = Math.max(...easyCounts)
     const hardMax = Math.max(...hardCounts)
-    expect(easyMax).toBeLessThanOrEqual(3)
+    expect(easyMax).toBeLessThanOrEqual(4)
     expect(hardMax).toBeGreaterThanOrEqual(3)
   })
 })

@@ -17,12 +17,7 @@ import {
   formatPipeline,
 } from '../src/core'
 
-import type {
-  Challenge,
-  Operation,
-  Difficulty,
-  ImRobotToken,
-} from '../src/core'
+import type { Challenge, Operation, Difficulty, ImRobotToken } from '../src/core'
 
 describe('Docs: Headless / Core flow', () => {
   it('step 1-4: generate → solve → verify → token', () => {
@@ -77,12 +72,24 @@ describe('Docs: Operations Reference', () => {
     { op: { op: 'rot13' }, input: 'hello', check: (r) => expect(r).toBe('uryyb') },
     { op: { op: 'hex_encode' }, input: 'AB', check: (r) => expect(r).toBe('4142') },
     { op: { op: 'char_code_sum' }, input: 'AB', check: (r) => expect(r).toBe('131') },
-    { op: { op: 'substring', start: 1, end: 4 }, input: 'abcdef', check: (r) => expect(r).toBe('bcd') },
+    {
+      op: { op: 'substring', start: 1, end: 4 },
+      input: 'abcdef',
+      check: (r) => expect(r).toBe('bcd'),
+    },
     { op: { op: 'caesar', shift: 3 }, input: 'abc', check: (r) => expect(r).toBe('def') },
     { op: { op: 'count_chars', char: 'l' }, input: 'hello', check: (r) => expect(r).toBe('2') },
     { op: { op: 'repeat', times: 3 }, input: 'ab', check: (r) => expect(r).toBe('ababab') },
-    { op: { op: 'replace', search: 'a', replacement: 'x' }, input: 'banana', check: (r) => expect(r).toBe('bxnxnx') },
-    { op: { op: 'pad_start', length: 8, fill: '0' }, input: 'abc', check: (r) => expect(r).toBe('00000abc') },
+    {
+      op: { op: 'replace', search: 'a', replacement: 'x' },
+      input: 'banana',
+      check: (r) => expect(r).toBe('bxnxnx'),
+    },
+    {
+      op: { op: 'pad_start', length: 8, fill: '0' },
+      input: 'abc',
+      check: (r) => expect(r).toBe('00000abc'),
+    },
     { op: { op: 'xor_encode', key: 1 }, input: 'AB', check: (r) => expect(r).toBe('@C') },
     { op: { op: 'fnv1a_hash' }, input: 'hello', check: (r) => expect(r).toMatch(/^[0-9a-f]{8}$/) },
   ]
@@ -201,16 +208,17 @@ describe('Docs: Configuration', () => {
   it('pipeline length matches difficulty', () => {
     for (let i = 0; i < 10; i++) {
       const easy = generateChallenge({ difficulty: 'easy' })
+      // documented transform counts, plus a final hash step when needed
       expect(easy.pipeline.length).toBeGreaterThanOrEqual(2)
-      expect(easy.pipeline.length).toBeLessThanOrEqual(3)
+      expect(easy.pipeline.length).toBeLessThanOrEqual(4)
 
       const medium = generateChallenge({ difficulty: 'medium' })
       expect(medium.pipeline.length).toBeGreaterThanOrEqual(3)
-      expect(medium.pipeline.length).toBeLessThanOrEqual(5)
+      expect(medium.pipeline.length).toBeLessThanOrEqual(6)
 
       const hard = generateChallenge({ difficulty: 'hard' })
       expect(hard.pipeline.length).toBeGreaterThanOrEqual(5)
-      expect(hard.pipeline.length).toBeLessThanOrEqual(7)
+      expect(hard.pipeline.length).toBeLessThanOrEqual(8)
     }
   })
 

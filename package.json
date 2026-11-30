@@ -1,6 +1,6 @@
 {
   "name": "imrobot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "I'm a robot. Reverse-CAPTCHA that verifies AI agents and robots, not humans.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -102,6 +102,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "build:demo-api": "node scripts/build-demo-api.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

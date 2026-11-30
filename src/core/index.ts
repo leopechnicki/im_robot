@@ -36,9 +36,11 @@ export type { AdaptiveConfig, AttemptRecord, AgentProfile, RiskAssessment } from
 export {
   ImageChallengePool,
   IMAGE_CHALLENGE_TEMPLATES,
+  MAX_ANSWER_COMBINATIONS,
   toPublicChallenge,
   solveImageChallenge,
 } from './image-challenge'
+export { joinVisualAnswers } from './image-pipeline'
 export type {
   ImageChallenge,
   ImageChallengeType,
@@ -53,4 +55,5 @@ export type {
   PublicImageChallenge,
   ImagePipelineOptions,
   ImageChallengePoolStats,
+  ImageChallengeImage,
 } from './image-challenge'

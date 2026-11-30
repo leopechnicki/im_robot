@@ -84,6 +84,10 @@
       const token = createToken(challenge, trimmed, startTime)
       onVerified(token)
     } else {
+      // One answer per challenge (since 1.1.0): a wrong answer gets a fresh
+      // challenge, so guesses can't be repeated against the same pipeline.
+      refreshChallenge()
+      startCountdown()
       status = 'failed'
       onError(new Error('Verification failed'))
     }

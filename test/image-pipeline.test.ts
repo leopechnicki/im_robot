@@ -6,6 +6,7 @@ import {
   buildImagePipeline,
   computeImageAnswer,
   isPrintableAscii,
+  joinVisualAnswers,
   normaliseVisualAnswer,
   randomHex,
 } from '../src/core/image-pipeline'
@@ -159,6 +160,13 @@ describe('cross-language vectors (test/fixtures/image-pipeline-vectors.json)', (
       beforeTruncation: string
       answer: string
     }>
+    multiVectors: Array<{
+      seed: string
+      pipeline: Operation[]
+      visualAnswers: string[]
+      normalisedInput: string
+      answer: string
+    }>
   }
 
   it('covers every allowlisted op', () => {
@@ -171,6 +179,16 @@ describe('cross-language vectors (test/fixtures/image-pipeline-vectors.json)', (
       expect(v.seed + ':' + normaliseVisualAnswer(v.visualAnswer)).toBe(v.normalisedInput)
       expect(executePipeline(v.normalisedInput, v.pipeline.slice(0, -1))).toBe(v.beforeTruncation)
       expect(computeImageAnswer(v.seed, v.pipeline, v.visualAnswer)).toBe(v.answer)
+    }
+  })
+
+  it('multi-image vectors: each answer normalised, joined with "|" (1.1.0)', () => {
+    expect(fixture.multiVectors.length).toBeGreaterThanOrEqual(3)
+    for (const v of fixture.multiVectors) {
+      expect(v.seed + ':' + joinVisualAnswers(v.visualAnswers)).toBe(v.normalisedInput)
+      expect(executePipeline(v.normalisedInput, v.pipeline)).toBe(v.answer)
+      expect(computeImageAnswer(v.seed, v.pipeline, v.visualAnswers)).toBe(v.answer)
+      expect(v.answer).toMatch(/^[0-9a-f]{8}$/)
     }
   })
 })

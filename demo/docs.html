@@ -470,9 +470,9 @@ const hard = await verifier.generate({ difficulty: 'hard', ttl: 10_000 })</code>
     <tr><td>1</td><td>HMAC signature validity</td><td><code>invalid_hmac</code></td></tr>
     <tr><td>2</td><td>Challenge expiration</td><td><code>expired</code></td></tr>
     <tr><td>3</td><td>Timing gate (only when <code>minSolveMs</code> / <code>maxSolveMs</code> are set; server clock against the signed issue time)</td><td><code>too_fast</code> / <code>too_slow</code></td></tr>
-    <tr><td>4</td><td>Answer vs verification hash</td><td><code>wrong_answer</code></td></tr>
-    <tr><td>5</td><td>Pipeline re-execution</td><td><code>tampered</code></td></tr>
-    <tr><td>6</td><td>Replay guard (only when <code>replayGuard</code> is passed)</td><td><code>replay</code></td></tr>
+    <tr><td>4</td><td>One attempt per challenge (since 1.1.0, <code>singleUse</code> default on): the challenge is spent here, right or wrong</td><td><code>replay</code></td></tr>
+    <tr><td>5</td><td>Answer vs verification hash</td><td><code>wrong_answer</code></td></tr>
+    <tr><td>6</td><td>Pipeline re-execution</td><td><code>tampered</code></td></tr>
   </tbody>
 </table>
 </div>
@@ -730,7 +730,7 @@ app.get('/api/data', agentOnly, (req, res) =&gt; {
 
 <div class="callout callout-info">
   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
-  <p><strong>Rate limiting:</strong> Both <code>createAgentRouter</code> and <code>requireAgent</code> include built-in per-IP rate limiting via <code>rateLimit: { windowMs, maxRequests }</code>. Requests exceeding the limit receive a <code>429 Too Many Requests</code> response with standard headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>, <code>Retry-After</code>).</p>
+  <p><strong>Rate limiting:</strong> Both <code>createAgentRouter</code> and <code>requireAgent</code> support per-IP rate limiting via <code>rateLimit: { windowMs, maxRequests }</code>. Since 1.1.0 it is on by default (30 requests per minute per IP) for <code>createAgentRouter</code>, the Next.js middleware's challenge/verify routes and the Python FastAPI router; <code>rateLimit: false</code> turns it off. <code>requireAgent</code> limits only when you set it. Requests exceeding the limit receive a <code>429 Too Many Requests</code> response with standard headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>, <code>Retry-After</code>).</p>
 </div>
 
 <!-- ═══ PROOF TOKENS ═════════════════════════════════════════ -->
@@ -947,7 +947,7 @@ app.get(<span class="tok-s">'/.well-known/imrobot.json'</span>, discovery)</code
 
 <h3><code>createAgentRouter(options)</code></h3>
 <div class="method-sig"><strong>createAgentRouter</strong>(options: RequireAgentOptions): <span class="type">{ challenge, verify }</span></div>
-<p>Returns handler pair for mounting challenge/verify endpoints. Supports optional <code>rateLimit</code> config to protect both endpoints from brute-force attacks.</p>
+<p>Returns handler pair for mounting challenge/verify endpoints. Rate limited by default since 1.1.0 (30 requests per minute per IP, shared by both endpoints); pass your own <code>rateLimit</code> or <code>rateLimit: false</code>.</p>
 
 <h3><code>RateLimiter</code></h3>
 <div class="method-sig"><strong>new RateLimiter</strong>(config?: RateLimiterConfig)</div>
@@ -1014,17 +1014,17 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
     <tr><td><code>to_upper</code></td><td>&mdash;</td><td>Convert to uppercase</td><td>Easy</td></tr>
     <tr><td><code>to_lower</code></td><td>&mdash;</td><td>Convert to lowercase</td><td>Easy</td></tr>
     <tr><td><code>sort_chars</code></td><td>&mdash;</td><td>Sort characters alphabetically</td><td>Easy</td></tr>
-    <tr><td><code>length</code></td><td>&mdash;</td><td>Return string length as string</td><td>Easy</td></tr>
+    <tr><td><code>length</code></td><td>&mdash;</td><td>Return string length as string (executes; not generated since 1.1.0)</td><td>Easy</td></tr>
     <tr><td><code>slice_alternate</code></td><td>&mdash;</td><td>Keep characters at even indices</td><td>Easy</td></tr>
-    <tr><td><code>vowel_count</code></td><td>&mdash;</td><td>Count vowels (a, e, i, o, u)</td><td>Easy</td></tr>
+    <tr><td><code>vowel_count</code></td><td>&mdash;</td><td>Count vowels (a, e, i, o, u) (executes; not generated since 1.1.0)</td><td>Easy</td></tr>
     <tr><td><code>atbash</code></td><td>&mdash;</td><td>Atbash cipher (a&harr;z, b&harr;y, ...)</td><td>Easy</td></tr>
     <tr><td><code>base64_encode</code></td><td>&mdash;</td><td>Base64 encode</td><td>Medium</td></tr>
     <tr><td><code>rot13</code></td><td>&mdash;</td><td>ROT13 cipher (involutory)</td><td>Medium</td></tr>
     <tr><td><code>hex_encode</code></td><td>&mdash;</td><td>Hex-encode each character</td><td>Medium</td></tr>
-    <tr><td><code>char_code_sum</code></td><td>&mdash;</td><td>Sum of all character codes</td><td>Medium</td></tr>
+    <tr><td><code>char_code_sum</code></td><td>&mdash;</td><td>Sum of all character codes (executes; not generated since 1.1.0)</td><td>Medium</td></tr>
     <tr><td><code>substring</code></td><td><code>start</code>, <code>end</code></td><td>Extract a substring</td><td>Medium</td></tr>
     <tr><td><code>caesar</code></td><td><code>shift</code></td><td>Caesar cipher with given shift</td><td>Medium</td></tr>
-    <tr><td><code>count_chars</code></td><td><code>char</code></td><td>Count occurrences of a character</td><td>Medium</td></tr>
+    <tr><td><code>count_chars</code></td><td><code>char</code></td><td>Count occurrences of a character (executes; not generated since 1.1.0)</td><td>Medium</td></tr>
     <tr><td><code>consonant_extract</code></td><td>&mdash;</td><td>Extract only consonant letters</td><td>Medium</td></tr>
     <tr><td><code>run_length_encode</code></td><td>&mdash;</td><td>Run-length encode (e.g., &ldquo;aaabb&rdquo; &rarr; &ldquo;3a2b&rdquo;)</td><td>Medium</td></tr>
     <tr><td><code>repeat</code></td><td><code>times</code></td><td>Repeat string N times</td><td>Hard</td></tr>
@@ -1064,7 +1064,8 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
   <div class="param"><span class="param-name">sha256</span><span class="param-type">boolean</span><span class="param-desc">Put one real SHA-256 step in every pipeline. Default <code>false</code> (solvers older than 0.9 cannot run it).</span></div>
   <div class="param"><span class="param-name">minSolveMs</span><span class="param-type">number</span><span class="param-desc">Timing gate: reject answers sooner than this after issue (<code>too_fast</code>). Default <code>0</code> (off).</span></div>
   <div class="param"><span class="param-name">maxSolveMs</span><span class="param-type">number</span><span class="param-desc">Timing gate: reject answers later than this after issue (<code>too_slow</code>). Default: none, only the TTL applies.</span></div>
-  <div class="param"><span class="param-name">replayGuard</span><span class="param-type">ChallengeReplayGuard</span><span class="param-desc">Optional. Each challenge verifies once; a second try returns <code>replay</code>.</span></div>
+  <div class="param"><span class="param-name">replayGuard</span><span class="param-type">ChallengeReplayGuard</span><span class="param-desc">Optional. Where spent challenge ids are recorded (shared across instances). Without it, the verifier keeps them in memory.</span></div>
+  <div class="param"><span class="param-name">singleUse</span><span class="param-type">boolean</span><span class="param-desc">One answer per challenge, right or wrong; a second try returns <code>replay</code>. Default <code>true</code> since 1.1.0; <code>false</code> restores 1.0 (retries until the TTL).</span></div>
 </div>
 
 <h3>Difficulty levels</h3>
@@ -1072,9 +1073,9 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
 <table>
   <thead><tr><th>Level</th><th>Pipeline</th><th>Nonce</th><th>TTL</th><th>Operations pool</th></tr></thead>
   <tbody>
-    <tr><td><code>easy</code></td><td>2&ndash;3 ops</td><td>4 chars</td><td>30s</td><td>Basic transforms (reverse, case, sort, length, slice, vowel_count, atbash)</td></tr>
-    <tr><td><code>medium</code></td><td>3&ndash;5 ops</td><td>6 chars</td><td>20s</td><td>+ encoding, ciphers, substring, counting, consonant_extract, run_length_encode</td></tr>
-    <tr><td><code>hard</code></td><td>5&ndash;7 ops</td><td>8 chars</td><td>15s</td><td>+ XOR, hashing, repetition, padding, SHA-256, byte XOR, hash chains, nibble swap, bit rotate</td></tr>
+    <tr><td><code>easy</code></td><td>2&ndash;3 ops + hash</td><td>4 chars</td><td>30s</td><td>Basic transforms (reverse, case, sort, slice, atbash)</td></tr>
+    <tr><td><code>medium</code></td><td>3&ndash;5 ops + hash</td><td>6 chars</td><td>20s</td><td>+ encoding, ciphers, substring, consonant_extract, run_length_encode</td></tr>
+    <tr><td><code>hard</code></td><td>5&ndash;7 ops + hash</td><td>8 chars</td><td>15s</td><td>+ XOR, hashing, repetition, padding, SHA-256, byte XOR, hash chains, nibble swap, bit rotate</td></tr>
   </tbody>
 </table>
 </div>
@@ -1224,8 +1225,14 @@ pool.verifyAnswer(pub.id, answer)</code></pre>
 
 <p>Python agents solve these with <code>imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)</code>. Normalisation: trim, lower-case, single spaces, and a number word that is the whole answer becomes digits. Shared test vectors keep both languages in step.</p>
 
+<div class="callout callout-warn">
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+  <p><strong>Verification belongs on the server.</strong> The pool, its answers and <code>verifyAnswer</code> never go to the browser: send only <code>toPublicChallenge(c)</code>, with image URLs that say nothing about the answer. Up to 1.0.0 this site's own demo bundled its pool, and an outside review read every answer off the page. Since 1.1.0 the demo issues and checks image challenges in a server function, with one-time image links and one answer per challenge.</p>
+</div>
+
 <h3>Limits, stated plainly</h3>
 <ul>
+  <li><strong>Keep the pool private.</strong> If your images and labels are public (an open repository, a CDN listing), anyone can match a picture to its answer without looking at it. This demo's pool is public because the demo is open source; it shows the flow and is not a pool to copy.</li>
   <li><strong>Strength comes from the picture, not the 8 characters.</strong> A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That is why <code>maxAttempts</code> defaults to 1. Prefer open-vocabulary types such as <code>text_recognition</code> and <code>odd_one_out</code>.</li>
   <li><strong>Issued instances live in this process's memory.</strong> On several instances or serverless, route verification back to the process that issued (sticky sessions).</li>
   <li><strong>Rate-limit issuing.</strong> Above <code>maxIssued</code>, the oldest live instances are evicted, so a flood of requests could push out real users' challenges.</li>

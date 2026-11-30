@@ -28,7 +28,8 @@ consumers that only use the solver/verifier.
 
 from __future__ import annotations
 
-from typing import Any, Awaitable, Callable, Optional
+import time
+from typing import Any, Awaitable, Callable, Optional, Union
 
 from .core import fnv1a
 from .server import (
@@ -42,6 +43,34 @@ from .server import (
 DEFAULT_PROOF_HEADER = "X-Agent-Proof"
 DEFAULT_ISSUER = "imrobot"
 DEFAULT_TOKEN_TTL_MS = 3_600_000
+#: Rate limit the router applies when ``rate_limit`` is not given (since 1.1.0).
+DEFAULT_RATE_LIMIT: dict[str, int] = {"window_ms": 60_000, "max_requests": 30}
+
+
+class _FixedWindowLimiter:
+    """Per-key fixed-window counter, in memory (one process)."""
+
+    def __init__(self, window_ms: int, max_requests: int) -> None:
+        if window_ms <= 0 or max_requests <= 0:
+            raise ValueError("rate_limit: window_ms and max_requests must be positive")
+        self.window_ms = window_ms
+        self.max_requests = max_requests
+        self._windows: dict[str, tuple[int, int]] = {}
+
+    def allow(self, key: str) -> tuple[bool, int]:
+        """Count one request; return (allowed, seconds until the window resets)."""
+        now = int(time.time() * 1000)
+        start, count = self._windows.get(key, (now, 0))
+        if now - start >= self.window_ms:
+            start, count = now, 0
+        if len(self._windows) > 10_000:
+            self._windows = {
+                k: v for k, v in self._windows.items() if now - v[0] < self.window_ms
+            }
+        count += 1
+        self._windows[key] = (start, count)
+        retry_after = max(1, -(-(start + self.window_ms - now) // 1000))
+        return count <= self.max_requests, retry_after
 
 
 def _default_agent_id(_request: Any, challenge: SignedChallenge) -> str:
@@ -69,27 +98,75 @@ def create_imrobot_router(
     issuer_name: str = DEFAULT_ISSUER,
     token_ttl_ms: int = DEFAULT_TOKEN_TTL_MS,
     agent_id_from: Optional[Callable[[Any, SignedChallenge], str]] = None,
+    single_use: bool = True,
+    rate_limit: Union[dict[str, int], bool, None] = None,
 ) -> Any:
-    """Build a FastAPI ``APIRouter`` with GET /challenge and POST /verify."""
+    """Build a FastAPI ``APIRouter`` with GET /challenge and POST /verify.
+
+    Since 1.1.0 both are on by default:
+
+    - ``single_use``: one answer per challenge (a wrong answer spends it).
+    - ``rate_limit``: per client IP, ``{"window_ms": 60000, "max_requests": 30}``
+      over both routes together (429 with ``Retry-After`` beyond it). Pass your
+      own dict, or ``False`` to turn it off. The IP is ``request.client.host``;
+      behind a proxy run uvicorn with ``--proxy-headers`` so that is the real
+      client. In memory, per process.
+    """
     _fastapi, _responses = _import_fastapi()
     APIRouter = _fastapi.APIRouter
     Request = _fastapi.Request
     JSONResponse = _responses.JSONResponse
 
     verifier = ImRobotVerifier(
-        secret=secret, difficulty=difficulty, ttl=ttl, replay_guard=replay_guard
+        secret=secret,
+        difficulty=difficulty,
+        ttl=ttl,
+        replay_guard=replay_guard,
+        single_use=single_use,
     )
+    if rate_limit is None or rate_limit is True:
+        limit_cfg: Optional[dict[str, int]] = DEFAULT_RATE_LIMIT
+    elif rate_limit is False:
+        limit_cfg = None
+    else:
+        limit_cfg = rate_limit
+    limiter = (
+        _FixedWindowLimiter(
+            int(limit_cfg.get("window_ms", 60_000)), int(limit_cfg.get("max_requests", 30))
+        )
+        if limit_cfg
+        else None
+    )
+
+    def _throttled(request: Any) -> Any:
+        if limiter is None:
+            return None
+        client = getattr(request, "client", None)
+        key = getattr(client, "host", None) or "unknown"
+        allowed, retry_after = limiter.allow(key)
+        if allowed:
+            return None
+        return JSONResponse(
+            status_code=429,
+            content={"valid": False, "reason": "rate_limited", "retryAfter": retry_after},
+            headers={"Retry-After": str(retry_after)},
+        )
     token_issuer = ProofTokenIssuer(secret=secret, issuer=issuer_name, token_ttl_ms=token_ttl_ms)
     resolve_agent_id = agent_id_from or _default_agent_id
 
     router = APIRouter()
 
-    @router.get("/challenge")
-    async def challenge_route() -> Any:
+    async def challenge_route(request) -> Any:
+        blocked = _throttled(request)
+        if blocked is not None:
+            return blocked
         signed = await verifier.generate()
         return signed
 
     async def verify_route(request) -> Any:
+        blocked = _throttled(request)
+        if blocked is not None:
+            return blocked
         try:
             body = await request.json()
         except Exception:
@@ -117,7 +194,9 @@ def create_imrobot_router(
     # Explicit annotation binding so FastAPI DI treats `request` as the
     # Request object (not a body model). Closure-scoped imports would
     # otherwise be invisible to FastAPI's signature inspection.
+    challenge_route.__annotations__["request"] = Request
     verify_route.__annotations__["request"] = Request
+    router.add_api_route("/challenge", challenge_route, methods=["GET"])
     router.add_api_route("/verify", verify_route, methods=["POST"])
 
     return router

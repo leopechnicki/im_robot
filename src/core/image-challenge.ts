@@ -40,8 +40,10 @@ import type { Difficulty, Operation } from './types'
 import { constantTimeEqual } from './hmac'
 import {
   IMAGE_INPUT_FORMAT,
+  IMAGE_MULTI_INPUT_FORMAT,
   buildImagePipeline,
   computeImageAnswer,
+  joinVisualAnswers,
   isPrintableAscii,
   normaliseBasic,
   normaliseVisualAnswer,
@@ -115,6 +117,20 @@ export interface ImageChallenge {
   expiresAt?: number
   /** `pipeline` mode only: how to normalise the visual answer before running the pipeline. */
   inputFormat?: string
+  /**
+   * `pipeline` mode with `imagesPerChallenge` > 1: every image of this
+   * instance, in answer order (the first one is also in `imageUrl` /
+   * `question`). The agent answers all of them; one wrong image fails the lot.
+   */
+  images?: ImageChallengeImage[]
+}
+
+/** One image of a multi-image challenge (safe to send to a client). */
+export interface ImageChallengeImage {
+  imageUrl: string
+  question: string
+  type: ImageChallengeType
+  dimensions?: { width: number; height: number }
 }
 
 /**
@@ -133,6 +149,8 @@ export interface PublicImageChallenge {
   issuedAt?: number
   expiresAt?: number
   inputFormat?: string
+  /** Multi-image instances: every image, in answer order. */
+  images?: ImageChallengeImage[]
 }
 
 /** Counters for generated providers (`pool.stats`). */
@@ -324,6 +342,41 @@ export interface ImageChallengePoolConfig {
 export interface ImagePipelineOptions {
   /** Pipeline length: easy 1-2, medium 2-3, hard 3-4 ops before the tail (default: the pool's difficulty). */
   difficulty?: Difficulty
+  /**
+   * Images per issued instance, 1-5 (default 1; since 1.1.0). With 3, the
+   * agent answers three different pool images and the pipeline runs on all
+   * three answers joined with `|` (see `IMAGE_MULTI_INPUT_FORMAT`): one wrong
+   * image fails the challenge, so a blind guess that hits 1 image in 6 hits
+   * 3 in a row about 1 time in 216. `getChallenge()` returns null while the
+   * pool holds fewer distinct images than this.
+   */
+  imagesPerChallenge?: number
+}
+
+/** Largest `imagesPerChallenge`. */
+const MAX_IMAGES_PER_CHALLENGE = 5
+
+/**
+ * Most accepted-answer combinations one multi-image instance may have (the
+ * product of each image's accepted answers). Every combination runs the
+ * pipeline at issue time and is kept until the instance is answered.
+ */
+export const MAX_ANSWER_COMBINATIONS = 4096
+
+function optionCount(c: { answer: string; acceptableAnswers?: readonly string[] }): number {
+  return unique([c.answer, ...(c.acceptableAnswers ?? [])].map(normaliseVisualAnswer)).length
+}
+
+/** Worst case over any `n` distinct entries: the product of the `n` largest option counts. */
+function worstCombinations(
+  entries: ReadonlyArray<{ answer: string; acceptableAnswers?: readonly string[] }>,
+  n: number,
+): number {
+  return entries
+    .map(optionCount)
+    .sort((a, b) => b - a)
+    .slice(0, n)
+    .reduce((p, x) => p * x, 1)
 }
 
 /** Default lifetime of an issued pipeline-mode instance. */
@@ -338,9 +391,66 @@ function pickRandom<T>(arr: readonly T[]): T {
   return arr[randomInt(0, arr.length - 1)]
 }
 
-const OBJECTS = ['apples', 'chairs', 'books', 'cups', 'birds', 'flowers', 'cars', 'trees']
-const COLORS = ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'white', 'black']
-const SCENES = ['kitchen', 'park', 'office', 'street', 'beach', 'forest', 'classroom', 'garden']
+// Wider lists since 1.1.0: a bigger answer space makes a blind guess rarer.
+const OBJECTS = [
+  'apples',
+  'chairs',
+  'books',
+  'cups',
+  'birds',
+  'flowers',
+  'cars',
+  'trees',
+  'balls',
+  'lamps',
+  'shoes',
+  'clocks',
+]
+const COLORS = [
+  'red',
+  'blue',
+  'green',
+  'yellow',
+  'orange',
+  'purple',
+  'white',
+  'black',
+  'pink',
+  'brown',
+  'gray',
+]
+const SCENES = [
+  'kitchen',
+  'park',
+  'office',
+  'street',
+  'beach',
+  'forest',
+  'classroom',
+  'garden',
+  'library',
+  'market',
+  'harbor',
+  'desert',
+]
+const WORDS = [
+  'HELLO',
+  'ROBOT',
+  'VERIFY',
+  'AGENT',
+  'ACCESS',
+  'SECURE',
+  'TOKEN',
+  'PROOF',
+  'ORBIT',
+  'PIXEL',
+  'CIPHER',
+  'VECTOR',
+  'SIGNAL',
+  'KERNEL',
+  'BINARY',
+  'MATRIX',
+]
 const POSITIONS = ['left', 'right', 'above', 'below', 'behind', 'in front of']
 
 /** Built-in templates for each challenge type */
@@ -350,10 +460,10 @@ export const IMAGE_CHALLENGE_TEMPLATES: Record<ImageChallengeType, ImageChalleng
     generate: (difficulty) => {
       const count =
         difficulty === 'easy'
-          ? randomInt(1, 3)
+          ? randomInt(1, 4)
           : difficulty === 'medium'
-            ? randomInt(2, 5)
-            : randomInt(3, 8)
+            ? randomInt(2, 9)
+            : randomInt(3, 12)
       const object = pickRandom(OBJECTS)
       const color = pickRandom(COLORS)
       const scene = pickRandom(SCENES)
@@ -413,8 +523,7 @@ export const IMAGE_CHALLENGE_TEMPLATES: Record<ImageChallengeType, ImageChalleng
   text_recognition: {
     type: 'text_recognition',
     generate: (difficulty) => {
-      const words = ['HELLO', 'ROBOT', 'VERIFY', 'AGENT', 'ACCESS', 'SECURE', 'TOKEN', 'PROOF']
-      const word = pickRandom(words)
+      const word = pickRandom(WORDS)
       const distortion = difficulty === 'hard' ? 'slightly distorted' : 'clear'
       return {
         prompt: `A sign or banner displaying the word "${word}" in large ${distortion} letters. Simple background, easy to read.`,
@@ -604,6 +713,16 @@ export function toPublicChallenge(challenge: ImageChallenge): PublicImageChallen
     pub.expiresAt = challenge.expiresAt
     pub.inputFormat = challenge.inputFormat
   }
+  if (challenge.images) {
+    pub.images = challenge.images.map((img) => ({
+      imageUrl: img.imageUrl,
+      question: img.question,
+      type: img.type,
+      ...(img.dimensions
+        ? { dimensions: { width: img.dimensions.width, height: img.dimensions.height } }
+        : {}),
+    }))
+  }
   return pub
 }
 
@@ -616,11 +735,14 @@ export function toPublicChallenge(challenge: ImageChallenge): PublicImageChallen
  * ```typescript
  * const seen = await myVisionModel(challenge.imageUrl, challenge.question) // "3"
  * const answer = solveImageChallenge(challenge, seen) // e.g. "3fa92c1d"
+ *
+ * // Several images: one answer per image, in order (joined with '|')
+ * const multi = solveImageChallenge(challenge, ['3', 'robot', 'banana'])
  * ```
  */
 export function solveImageChallenge(
   challenge: Pick<PublicImageChallenge, 'seed' | 'pipeline'>,
-  visualAnswer: string,
+  visualAnswer: string | readonly string[],
 ): string {
   if (typeof challenge?.seed !== 'string' || !Array.isArray(challenge.pipeline)) {
     throw new Error(
@@ -685,6 +807,7 @@ export class ImageChallengePool {
     ttlMs: number
     maxAttempts: number
     maxIssued: number
+    imagesPerChallenge: number
   }
 
   private pool: ImageChallenge[] = []
@@ -707,11 +830,9 @@ export class ImageChallengePool {
     this.config = {
       provider: config.provider,
       poolSize: config.poolSize ?? 50,
-      challengeTypes: config.challengeTypes ?? [
-        'object_count',
-        'spatial_reasoning',
-        'color_identification',
-      ],
+      // Every type by default (since 1.1.0; was count/spatial/color only):
+      // open-vocabulary types (text, odd one out) widen the answer space.
+      challengeTypes: config.challengeTypes ?? [...IMAGE_CHALLENGE_TYPES],
       rotationIntervalMs: config.rotationIntervalMs ?? 3_600_000,
       difficulty: config.difficulty ?? 'medium',
       concurrency: config.concurrency ?? 5,
@@ -720,7 +841,14 @@ export class ImageChallengePool {
     }
     if (config.pipeline) {
       const opts = typeof config.pipeline === 'object' ? config.pipeline : {}
+      const imagesPerChallenge = optionalInt(opts.imagesPerChallenge, 'imagesPerChallenge', 1) ?? 1
+      if (imagesPerChallenge > MAX_IMAGES_PER_CHALLENGE) {
+        throw new Error(
+          `ImageChallengePool: imagesPerChallenge must be at most ${MAX_IMAGES_PER_CHALLENGE}`,
+        )
+      }
       this.pipelineMode = {
+        imagesPerChallenge,
         difficulty: opts.difficulty ?? this.config.difficulty,
         ttlMs: optionalInt(config.ttlMs, 'ttlMs', 1) ?? DEFAULT_IMAGE_TTL_MS,
         maxAttempts: maxAttempts ?? 1,
@@ -748,6 +876,14 @@ export class ImageChallengePool {
     if (this.config.provider.type === 'static') {
       const images = this.config.provider.images
       images.forEach((img, i) => validateStaticImage(img, i, this.pipelineMode !== undefined))
+      const n = this.pipelineMode?.imagesPerChallenge ?? 1
+      if (n > 1 && worstCombinations(images, n) > MAX_ANSWER_COMBINATIONS) {
+        throw new Error(
+          `ImageChallengePool: with imagesPerChallenge ${n}, these entries allow more than ` +
+            `${MAX_ANSWER_COMBINATIONS} accepted-answer combinations per challenge; ` +
+            'trim acceptableAnswers or use fewer images per challenge',
+        )
+      }
       this.pool = images.map((img) => ({
         id: newId(),
         type: img.type,
@@ -784,9 +920,14 @@ export class ImageChallengePool {
    * client and keep the rest on the server.
    */
   getChallenge(): ImageChallenge | null {
+    const n = this.pipelineMode?.imagesPerChallenge ?? 1
+    if (n > 1) {
+      const bases = this.pickDistinct(n)
+      return bases ? this.issue(bases) : null
+    }
     const base = this.pick()
     if (!base) return null
-    return this.pipelineMode ? this.issue(base) : base
+    return this.pipelineMode ? this.issue([base]) : base
   }
 
   /**
@@ -858,7 +999,25 @@ export class ImageChallengePool {
     return challenge
   }
 
-  private issue(base: ImageChallenge): ImageChallenge {
+  /** `n` different pool images (each marked used); null if the pool has fewer than `n`. */
+  private pickDistinct(n: number): ImageChallenge[] | null {
+    if (this.pool.length < n) return null
+    const out: ImageChallenge[] = []
+    for (let i = 0; i < n; i++) {
+      let available = this.pool.filter((c) => !this.usedIds.has(c.id) && !out.includes(c))
+      if (available.length === 0) {
+        this.usedIds.clear()
+        available = this.pool.filter((c) => !out.includes(c))
+      }
+      const c = pickRandom(available)
+      this.usedIds.add(c.id)
+      out.push(c)
+    }
+    return out
+  }
+
+  private issue(bases: ImageChallenge[]): ImageChallenge {
+    const base = bases[0]
     const mode = this.pipelineMode!
     const now = Date.now()
     // Never earlier than the previous instance's expiry, so insertion order stays
@@ -868,23 +1027,41 @@ export class ImageChallengePool {
     this.lastExpiresAt = expiresAt
     const seed = randomHex(16)
     const pipeline = buildImagePipeline(mode.difficulty)
-    const visualAnswer = normaliseVisualAnswer(base.answer)
-    const visuals = unique([
-      visualAnswer,
-      ...(base.acceptableAnswers ?? []).map(normaliseVisualAnswer),
-    ])
-    const expected = unique(visuals.map((v) => computeImageAnswer(seed, pipeline, v)))
+    // Per image: the canonical answer first, then the other acceptable ones.
+    const options = bases.map((b) =>
+      unique([b.answer, ...(b.acceptableAnswers ?? [])].map(normaliseVisualAnswer)),
+    )
+    const multi = bases.length > 1
+    // Generated pools are not checked up front; refuse rather than hash 100k combinations.
+    if (options.reduce((p, o) => p * o.length, 1) > MAX_ANSWER_COMBINATIONS) {
+      throw new Error(
+        `ImageChallengePool: more than ${MAX_ANSWER_COMBINATIONS} accepted-answer combinations ` +
+          'for one challenge; trim acceptableAnswers or use fewer images per challenge',
+      )
+    }
+    // Every combination of acceptable answers (canonical combination first).
+    let combos: string[][] = [[]]
+    for (const opts of options) combos = combos.flatMap((c) => opts.map((o) => [...c, o]))
+    const expected = unique(combos.map((c) => computeImageAnswer(seed, pipeline, multi ? c : c[0])))
     const challenge: ImageChallenge = {
       ...base,
       id: newId(),
       answer: expected[0],
       acceptableAnswers: expected.slice(1),
-      visualAnswer,
+      visualAnswer: multi ? joinVisualAnswers(combos[0]) : combos[0][0],
       seed,
       pipeline,
       issuedAt: now,
       expiresAt,
-      inputFormat: IMAGE_INPUT_FORMAT,
+      inputFormat: multi ? IMAGE_MULTI_INPUT_FORMAT : IMAGE_INPUT_FORMAT,
+    }
+    if (multi) {
+      challenge.images = bases.map((b) => ({
+        imageUrl: b.imageUrl,
+        question: b.question,
+        type: b.type,
+        ...(b.dimensions ? { dimensions: b.dimensions } : {}),
+      }))
     }
 
     this.pruneIssued(now)

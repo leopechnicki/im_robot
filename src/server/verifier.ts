@@ -19,7 +19,24 @@ const DIFFICULTIES: readonly string[] = ['easy', 'medium', 'hard']
 
 /** Options accepted by {@link ImRobotVerifier} / {@link createVerifier}. */
 export type VerifierConfig = ServerConfig & {
-  replayGuard?: ChallengeReplayGuard
+  /**
+   * Where spent challenge ids are recorded. Default: a built-in in-memory
+   * store (one process; it forgets each id once its challenge has expired).
+   * With several instances pass a shared store, e.g. a
+   * `ChallengeReplayGuard` backed by your own storage.
+   */
+  replayGuard?: Pick<ChallengeReplayGuard, 'markUsed'>
+  /**
+   * One answer per challenge (default `true`, since 1.1.0). The first answer
+   * that passes the HMAC, expiry and timing checks spends the challenge,
+   * right or wrong; any later answer gets `reason: 'replay'`. A wrong answer
+   * therefore needs a new challenge, so guessing costs one challenge per guess.
+   *
+   * `false` restores the 1.0 behaviour: wrong answers may be retried until the
+   * challenge expires, and a `replayGuard` (if given) only records correct
+   * answers.
+   */
+  singleUse?: boolean
   /**
    * Record every generate / verify outcome (generated, verified with solve
    * time and the suspicious flag, failed with its reason) into this
@@ -30,6 +47,27 @@ export type VerifierConfig = ServerConfig & {
    * analytics object that throws never changes the verification result.
    */
   analytics?: Pick<ChallengeAnalytics, 'recordGenerated' | 'recordVerified' | 'recordFailed'>
+}
+
+/**
+ * Built-in spent-id store for `singleUse`: id -> expiresAt. An id is kept until
+ * its challenge expires (after that the expiry check refuses it anyway), and
+ * expired ids are swept as the map grows, so no timer is needed (safe for
+ * serverless). One process only: several instances need a shared replayGuard.
+ */
+class SpentChallenges {
+  private readonly ids = new Map<string, number>()
+  private sweepAt = 1024
+
+  markUsed(id: string, expiresAt: number, now: number): boolean {
+    if (this.ids.has(id)) return false
+    if (this.ids.size >= this.sweepAt) {
+      for (const [k, exp] of this.ids) if (exp < now) this.ids.delete(k)
+      this.sweepAt = Math.max(1024, this.ids.size * 2)
+    }
+    this.ids.set(id, expiresAt)
+    return true
+  }
 }
 
 /**
@@ -58,7 +96,9 @@ export class ImRobotVerifier {
   private readonly secret: string
   private readonly difficulty: Difficulty
   private readonly ttl?: number
-  private readonly replayGuard?: ChallengeReplayGuard
+  private readonly replayGuard?: Pick<ChallengeReplayGuard, 'markUsed'>
+  private readonly singleUse: boolean
+  private readonly spent = new SpentChallenges()
   private readonly sha256: boolean
   private readonly minSolveMs: number
   private readonly maxSolveMs?: number
@@ -79,6 +119,7 @@ export class ImRobotVerifier {
     this.difficulty = config.difficulty ?? 'medium'
     this.ttl = checkTtl(config.ttl)
     this.replayGuard = config.replayGuard
+    this.singleUse = config.singleUse !== false
     this.sha256 = config.sha256 === true
     this.minSolveMs = minSolveMs
     this.maxSolveMs = maxSolveMs
@@ -148,8 +189,9 @@ export class ImRobotVerifier {
    * 1. HMAC signature validity (challenge not tampered)
    * 2. Expiration (challenge not expired)
    * 3. Timing gate (`minSolveMs` / `maxSolveMs`, measured from the signed issue time)
-   * 4. Answer correctness (constant-time compares)
-   * 5. Replay guard
+   * 4. Single use (default): the challenge is spent here, before the answer is compared
+   * 5. Answer correctness (constant-time compares)
+   * (with `singleUse: false`, the replay guard runs after a correct answer instead)
    *
    * Returns a VerifyResult with `valid` boolean and failure `reason`.
    */
@@ -224,6 +266,15 @@ export class ImRobotVerifier {
       return { valid: false, reason: 'too_slow', elapsed }
     }
 
+    // 4. Single use: spend the challenge before looking at the answer, so a
+    // wrong guess cannot be followed by another one on the same challenge.
+    if (this.singleUse) {
+      const first = this.replayGuard
+        ? this.replayGuard.markUsed(challenge.id)
+        : this.spent.markUsed(challenge.id, challenge.expiresAt, now)
+      if (!first) return { valid: false, reason: 'replay' }
+    }
+
     // 4. Verify the answer against the HMAC-protected verification hash.
     // This catches pipeline tampering: the verification field is fnv1a(answer + ':' + id),
     // signed by the HMAC. Even if an attacker swaps the pipeline, the verification
@@ -245,8 +296,8 @@ export class ImRobotVerifier {
       return { valid: false, reason: 'tampered' }
     }
 
-    // 5. Check replay — rejects duplicate challenge verifications
-    if (this.replayGuard) {
+    // 1.0 behaviour (singleUse: false): record only correct answers.
+    if (!this.singleUse && this.replayGuard) {
       const allowed = this.replayGuard.markUsed(challenge.id)
       if (!allowed) {
         return { valid: false, reason: 'replay' }

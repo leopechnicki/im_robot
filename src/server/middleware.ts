@@ -1,7 +1,7 @@
 import type { SignedChallenge, VerifyResult } from '../core/types'
 import { ImRobotVerifier } from './verifier'
 import { ProofTokenIssuer } from './proof-token'
-import { RateLimiter } from './rate-limiter'
+import { DEFAULT_RATE_LIMIT, RateLimiter } from './rate-limiter'
 import type { RateLimiterConfig } from './rate-limiter'
 import { TurnstileVerifier } from './turnstile'
 import {
@@ -19,6 +19,8 @@ import type { ChallengeReplayGuard } from './replay-guard'
 export interface MiddlewareRequest {
   headers: Record<string, string | string[] | undefined>
   ip?: string
+  /** Node's socket: its `remoteAddress` is the client IP when `ip` is not set. */
+  socket?: { remoteAddress?: string }
   method?: string
   url?: string
   /** Express: full path when the router is mounted on a prefix. */
@@ -44,8 +46,17 @@ export interface RequireAgentOptions {
   secret: string
   /** Where to extract the token from. Default: 'X-Agent-Proof' header */
   headerName?: string
-  /** Rate limit configuration for verification endpoint */
-  rateLimit?: RateLimiterConfig
+  /**
+   * Per-IP rate limit. `createAgentRouter` applies one by default (since
+   * 1.1.0): `{ windowMs: 60_000, maxRequests: 30 }` over its challenge and
+   * verify endpoints together. Pass your own numbers, or `false` to turn it
+   * off (e.g. when a gateway already limits). `requireAgent` only limits when
+   * this is set, since it guards your app's own routes.
+   *
+   * The limiter is in memory, per process. Behind a proxy set `trustProxy`,
+   * or every client shares the proxy's IP.
+   */
+  rateLimit?: RateLimiterConfig | false
   /** Custom bypass function (return true to skip verification) */
   bypass?: (req: MiddlewareRequest) => boolean
   /** Issuer name for proof tokens */
@@ -160,6 +171,13 @@ export interface RequireAgentOptions {
    * ```
    */
   replayGuard?: ChallengeReplayGuard
+  /**
+   * One answer per challenge (default `true`, since 1.1.0): a wrong answer
+   * spends the challenge and the agent must fetch a new one. Without a
+   * `replayGuard` the spent ids live in memory (one process). See
+   * `VerifierConfig.singleUse`.
+   */
+  singleUse?: boolean
 }
 
 /**
@@ -213,7 +231,11 @@ function getClientIp(req: MiddlewareRequest, trustProxy = false): string {
       if (ip) return normalizeIp(ip.trim())
     }
   }
-  return req.ip ? normalizeIp(req.ip) : 'unknown'
+  if (req.ip) return normalizeIp(req.ip)
+  // Plain node:http has no req.ip: use the socket, so clients don't all share
+  // one 'unknown' rate-limit bucket.
+  const remote = req.socket?.remoteAddress
+  return remote ? normalizeIp(remote) : 'unknown'
 }
 
 /**
@@ -332,7 +354,9 @@ export function requireAgent(options: RequireAgentOptions) {
  * - GET  /challenge — generate a signed challenge
  * - POST /verify    — verify answer and issue proof token
  *
- * Optionally applies rate limiting to both endpoints if configured.
+ * Rate limits both endpoints per IP by default (30 requests a minute, since
+ * 1.1.0; `rateLimit: false` turns it off) and accepts one answer per challenge
+ * (`singleUse`, default true).
  *
  * @example
  * ```typescript
@@ -352,6 +376,7 @@ export function createAgentRouter(options: RequireAgentOptions) {
   const verifier = new ImRobotVerifier({
     secret: options.secret,
     replayGuard: options.replayGuard,
+    singleUse: options.singleUse,
   })
 
   const tokenIssuer = new ProofTokenIssuer({
@@ -363,8 +388,9 @@ export function createAgentRouter(options: RequireAgentOptions) {
     previousSecrets: options.previousSecrets,
   })
 
-  // Initialize rate limiter if configured
-  const rateLimiter = options.rateLimit ? new RateLimiter(options.rateLimit) : undefined
+  // Rate limiter: on by default, `rateLimit: false` opts out
+  const rateLimitConfig = options.rateLimit === undefined ? DEFAULT_RATE_LIMIT : options.rateLimit
+  const rateLimiter = rateLimitConfig ? new RateLimiter({ ...rateLimitConfig }) : undefined
 
   // Initialize Turnstile verifier once per router — avoids per-request object allocation
   const tsVerifier = options.turnstile

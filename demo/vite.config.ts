@@ -8,7 +8,7 @@ const pkgJson = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), '
   version: string
 }
 
-const IMAGE_POOL_PATH = resolve(__dirname, 'src/image-pool.json')
+const IMAGE_POOL_PATH = resolve(__dirname, 'server/pool/pool.json')
 
 /** Number of entries in the vision pool manifest; 0 when it is missing, empty or invalid. */
 export function visionPoolSize(path = IMAGE_POOL_PATH): number {

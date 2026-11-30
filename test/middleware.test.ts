@@ -679,10 +679,7 @@ describe('createAgentRouter — replayGuard', () => {
     expect(secondBody.reason).toBe('replay')
   })
 
-  it('accepts replays when replayGuard is NOT provided (backward compatible)', async () => {
-    // Without a replay guard, the router remains vulnerable to replays — this test
-    // pins the existing behavior so we don't accidentally break users who depend on
-    // it (though they should upgrade). See README for the replayGuard option.
+  it('rejects a replay by default, without a replayGuard (singleUse, since 1.1.0)', async () => {
     const router = createAgentRouter({ secret: TEST_SECRET })
 
     const challengeRes = mockRes()
@@ -692,15 +689,64 @@ describe('createAgentRouter — replayGuard', () => {
     const { solveChallenge } = await import('../src/core/solver')
     const answer = solveChallenge(challenge as any)
 
-    const firstReq = { ...mockReq({ method: 'POST' }), body: { challenge, answer } }
     const firstRes = mockRes()
-    await router.handler(firstReq as any, firstRes)
+    await router.handler(
+      { ...mockReq({ method: 'POST' }), body: { challenge, answer } } as any,
+      firstRes,
+    )
     expect(firstRes.statusCode).toBe(200)
 
-    const secondReq = { ...mockReq({ method: 'POST' }), body: { challenge, answer } }
     const secondRes = mockRes()
-    await router.handler(secondReq as any, secondRes)
-    expect(secondRes.statusCode).toBe(200) // still accepted without a guard
-    expect((secondRes.body as Record<string, unknown>).valid).toBe(true)
+    await router.handler(
+      { ...mockReq({ method: 'POST' }), body: { challenge, answer } } as any,
+      secondRes,
+    )
+    expect(secondRes.statusCode).toBe(403)
+    expect((secondRes.body as Record<string, unknown>).reason).toBe('replay')
+  })
+
+  it('a wrong answer spends the challenge: the right answer afterwards is refused', async () => {
+    const router = createAgentRouter({ secret: TEST_SECRET })
+    const challengeRes = mockRes()
+    await router.handler(mockReq({ method: 'GET' }) as any, challengeRes)
+    const challenge = challengeRes.body as Record<string, unknown>
+    const { solveChallenge } = await import('../src/core/solver')
+
+    const wrongRes = mockRes()
+    await router.handler(
+      { ...mockReq({ method: 'POST' }), body: { challenge, answer: '1' } } as any,
+      wrongRes,
+    )
+    expect((wrongRes.body as Record<string, unknown>).reason).toBe('wrong_answer')
+
+    const rightRes = mockRes()
+    const answer = solveChallenge(challenge as any)
+    await router.handler(
+      { ...mockReq({ method: 'POST' }), body: { challenge, answer } } as any,
+      rightRes,
+    )
+    expect(rightRes.statusCode).toBe(403)
+    expect((rightRes.body as Record<string, unknown>).reason).toBe('replay')
+  })
+
+  it('singleUse: false keeps the 1.0 behaviour (replays accepted without a guard)', async () => {
+    const router = createAgentRouter({ secret: TEST_SECRET, singleUse: false })
+
+    const challengeRes = mockRes()
+    await router.handler(mockReq({ method: 'GET' }) as any, challengeRes)
+    const challenge = challengeRes.body as Record<string, unknown>
+
+    const { solveChallenge } = await import('../src/core/solver')
+    const answer = solveChallenge(challenge as any)
+
+    for (let i = 0; i < 2; i++) {
+      const res = mockRes()
+      await router.handler(
+        { ...mockReq({ method: 'POST' }), body: { challenge, answer } } as any,
+        res,
+      )
+      expect(res.statusCode).toBe(200)
+      expect((res.body as Record<string, unknown>).valid).toBe(true)
+    }
   })
 })

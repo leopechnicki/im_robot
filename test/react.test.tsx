@@ -65,6 +65,23 @@ describe('React ImRobot Component', () => {
     expect(container.textContent).toContain('Failed')
   })
 
+  it('a wrong answer issues a new challenge (one answer per challenge, since 1.1.0)', () => {
+    const { container } = render(<ImRobot />)
+    const idOf = () =>
+      JSON.parse(
+        container
+          .querySelector('[data-imrobot-challenge]')!
+          .getAttribute('data-imrobot-challenge')!,
+      ).id
+    const before = idOf()
+    const input = container.querySelector('input')!
+    fireEvent.change(input, { target: { value: '1' } })
+    fireEvent.click(container.querySelector('.imrobot-btn')!)
+    expect(idOf()).not.toBe(before)
+    expect(container.textContent).toContain('Failed')
+    expect((container.querySelector('input') as HTMLInputElement).value).toBe('')
+  })
+
   it('verify button is disabled when input is empty', () => {
     const { container } = render(<ImRobot />)
     const button = container.querySelector('.imrobot-btn') as HTMLButtonElement

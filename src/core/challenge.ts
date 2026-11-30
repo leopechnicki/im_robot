@@ -58,15 +58,21 @@ function getNonceLength(difficulty: Difficulty): number {
 
 type OpFactory = (currentValue: string) => Operation
 
+/*
+ * Since 1.1.0 the generator never emits the collapsing ops `length`,
+ * `vowel_count`, `char_code_sum` and `count_chars`. They squeeze any input
+ * into a small number, so a pipeline using them had a guessable answer (in
+ * Lex's 1,500-challenge sample, the constant answer "1" won 12% of medium
+ * challenges). Hashing after a collapse doesn't help: the hash of a small
+ * number is just as guessable. The ops still execute, so challenges issued by
+ * older versions still verify.
+ */
 const EASY_OPS: OpFactory[] = [
   () => ({ op: 'reverse' }),
   () => ({ op: 'to_upper' }),
   () => ({ op: 'to_lower' }),
   () => ({ op: 'sort_chars' }),
-  // New: simple operations for variety
-  () => ({ op: 'length' }),
   () => ({ op: 'slice_alternate' }),
-  () => ({ op: 'vowel_count' }),
   () => ({ op: 'atbash' }),
 ]
 
@@ -75,7 +81,6 @@ const MEDIUM_OPS: OpFactory[] = [
   () => ({ op: 'base64_encode' }),
   () => ({ op: 'rot13' }),
   () => ({ op: 'hex_encode' }),
-  () => ({ op: 'char_code_sum' }),
   (val) => {
     const maxEnd = Math.min(val.length, 16)
     if (maxEnd < 5) return { op: 'reverse' }
@@ -87,11 +92,6 @@ const MEDIUM_OPS: OpFactory[] = [
   () => ({ op: 'consonant_extract' }),
   () => ({ op: 'run_length_encode' }),
   () => ({ op: 'caesar', shift: randomInt(1, 25) }),
-  (val) => {
-    const chars = Array.from(new Set(Array.from(val)))
-    if (chars.length === 0) return { op: 'length' }
-    return { op: 'count_chars', char: pickRandom(chars) }
-  },
 ]
 
 const HARD_OPS: OpFactory[] = [
@@ -150,14 +150,38 @@ function buildPipeline(seed: string, difficulty: Difficulty, sha256 = false): Op
 
   for (let i = 0; i < numOps; i++) {
     if (i === shaAt && SURROGATE.test(currentValue)) shaAt++
-    const op: Operation = i === shaAt ? { op: 'sha256' } : pickRandom(ops)(currentValue)
+    let op: Operation = i === shaAt ? { op: 'sha256' } : pickRandom(ops)(currentValue)
+    let next = executePipeline(currentValue, [op])
+    // An op that would shrink the value below MIN_LIVE_LENGTH (consonant_extract
+    // on a hex string, a short substring) is swapped for a reverse: a tiny
+    // value has a guessable hash.
+    if (next.length < MIN_LIVE_LENGTH && op.op !== 'sha256') {
+      op = { op: 'reverse' }
+      next = executePipeline(currentValue, [op])
+    }
     pipeline.push(op)
-    currentValue = executePipeline(currentValue, [op])
+    currentValue = next
   }
   if (sha256 && !pipeline.some((o) => o.op === 'sha256')) pipeline.push({ op: 'sha256' })
+  // Every pipeline ends in a high-entropy step (since 1.1.0), so no answer is a
+  // short, guessable string. FNV-1a is the tail because every solver has it
+  // (browser, Node, Python, the CLI and MCP tools); a pipeline that already
+  // ends in a hash keeps its ending.
+  if (!HIGH_ENTROPY_TAILS.has(pipeline[pipeline.length - 1]?.op))
+    pipeline.push({ op: 'fnv1a_hash' })
 
   return pipeline
 }
+
+/** Shortest value a generated step may leave behind (since 1.1.0). */
+const MIN_LIVE_LENGTH = 6
+
+/** Ops whose output is a hash: a pipeline ending in one needs no extra tail. */
+export const HIGH_ENTROPY_TAILS: ReadonlySet<string> = new Set([
+  'fnv1a_hash',
+  'hash_chain',
+  'sha256',
+])
 
 export function generateChallenge(config?: Partial<ImRobotConfig>, _depth = 0): Challenge {
   if (_depth > 10) throw new Error('Failed to generate valid challenge')

@@ -81,10 +81,13 @@ export function ImRobot({
       const token = createToken(challenge, trimmed, startTime.current)
       onVerified?.(token)
     } else {
+      // One answer per challenge (since 1.1.0): a wrong answer gets a fresh
+      // challenge, so guesses can't be repeated against the same pipeline.
+      refreshChallenge()
       setStatus('failed')
       onError?.(new Error('Verification failed'))
     }
-  }, [answer, challenge, onVerified, onError])
+  }, [answer, challenge, onVerified, onError, refreshChallenge])
 
   const handleRetry = useCallback(() => {
     refreshChallenge()

@@ -98,8 +98,8 @@ describe('#vision cut line (demo/vite.config.ts)', () => {
 
   it('reads the pool size from the manifest; missing or invalid means no section', async () => {
     const { visionPoolSize } = await import(resolve(repoRoot, 'demo/vite.config.ts'))
-    const manifest = JSON.parse(read('demo/src/image-pool.json')) as unknown[]
-    expect(visionPoolSize(resolve(repoRoot, 'demo/src/image-pool.json'))).toBe(manifest.length)
+    const manifest = JSON.parse(read('demo/server/pool/pool.json')) as unknown[]
+    expect(visionPoolSize(resolve(repoRoot, 'demo/server/pool/pool.json'))).toBe(manifest.length)
     expect(visionPoolSize(resolve(repoRoot, 'demo/src/does-not-exist.json'))).toBe(0)
     expect(visionPoolSize(resolve(repoRoot, 'package.json'))).toBe(0)
   })

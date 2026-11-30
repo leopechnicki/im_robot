@@ -21,7 +21,8 @@ export type Operation =
   // Crypto-grade operations (v0.4)
   /**
    * @deprecated Misnomer — this is FNV-1a cascaded 8 times, NOT SHA-256.
-   * Use {@link Operation.fnv1a_cascade} instead. Kept for wire-format compatibility.
+   * Use {@link Operation.fnv1a_cascade} instead. Kept for wire-format compatibility;
+   * removed in imrobot 2.0.
    */
   | { op: 'sha256_hash' }
   /** Cascaded FNV-1a → 64 hex chars. Synchronous, deterministic. */

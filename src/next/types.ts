@@ -49,13 +49,27 @@ export interface NextMiddlewareConfig {
   tokenTTL?: number
 
   /**
-   * Maximum requests per window per IP (for rate limiting).
-   * @default 30
+   * Per-IP rate limit. When set, it covers every request the middleware
+   * handles. When not set (since 1.1.0), `{ windowMs: 60000, maxRequests: 30 }`
+   * covers the challenge and verify endpoints only. `false` turns it off.
+   * In memory, per instance. The IP is `req.ip`, else the first
+   * `x-forwarded-for` entry. Vercel sets that header itself; behind a proxy
+   * that passes a client-sent `x-forwarded-for` through, a client can rotate
+   * it and dodge the limit, so put a limiter at that proxy instead.
+   * @default { windowMs: 60000, maxRequests: 30 } on the imrobot endpoints
    */
-  rateLimit?: {
-    windowMs: number
-    maxRequests: number
-  }
+  rateLimit?:
+    | {
+        windowMs: number
+        maxRequests: number
+      }
+    | false
+
+  /**
+   * One answer per challenge (default `true`, since 1.1.0): a wrong answer
+   * spends the challenge. Spent ids live in memory, per instance.
+   */
+  singleUse?: boolean
 
   /**
    * Optional Web Bot Auth (draft-ietf-webbotauth-httpsig-protocol-01) on

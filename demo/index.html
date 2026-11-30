@@ -247,23 +247,25 @@
     </section>
 
     <!-- vision:start -->
-    <!-- 4. Vision + pipeline (since 1.0.0). Stripped at build time when demo/src/image-pool.json is empty. -->
+    <!-- 4. Vision + pipeline (since 1.0.0; server-checked since 1.1.0). Stripped at build time when the server-side pool is empty (vite.config.ts). -->
     <section class="section section-alt" id="vision" aria-labelledby="vision-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Image challenges <span class="badge badge-success">New in 1.0</span></p>
           <h2 id="vision-title">See it. Then compute it.</h2>
-          <p class="lead">A real image, a question, and a pipeline that takes your answer as input. You can count the apples. You can't SHA-256 in your head before the clock runs out.</p>
+          <p class="lead">Three real images, a question for each, and a pipeline that takes your answers as input. You can count the lemons. You can't SHA-256 in your head before the clock runs out.</p>
         </div>
         <div class="vision-card" id="vision-card" data-state="loading">
           <div class="vision-track" aria-hidden="true"><div class="track-fill" id="vision-fill" data-level="ok"></div></div>
           <div class="vision-media">
             <div class="vision-frame">
               <div class="skeleton" aria-hidden="true"></div>
-              <img id="vision-img" width="512" height="512" decoding="async" alt="AI-generated picture for this challenge. The question below asks about it." hidden />
+              <img id="vision-img" width="512" height="512" decoding="async" alt="" hidden />
+              <span class="frame-num num" id="vision-frame-num" aria-hidden="true"></span>
               <span class="expired-badge num" aria-hidden="true">Expired</span>
               <div class="broken" aria-hidden="true"><svg class="icon"><use href="#i-image-off"></use></svg></div>
             </div>
+            <div class="vision-thumbs" id="vision-thumbs" role="group" aria-label="Images in this challenge"></div>
           </div>
           <div class="vision-panel">
             <div class="vision-panel-head">
@@ -273,8 +275,8 @@
             <ol class="vision-steps">
               <li>
                 <p class="step-label">1 · Look</p>
-                <h3 id="vision-question" data-placeholder><span class="sr-only">Loading the question</span></h3>
-                <p class="recorded" id="vision-recorded" hidden></p>
+                <h3 id="vision-question" data-placeholder><span class="sr-only">Loading the questions</span></h3>
+                <ol class="vision-qlist" id="vision-qlist"></ol>
               </li>
               <li>
                 <p class="step-label">2 · Compute</p>
@@ -287,19 +289,19 @@
                   <input class="field num" id="vision-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="e.g. 3fa92c1d" aria-describedby="vision-help vision-msg" disabled />
                   <button class="btn btn-secondary" id="vision-check" type="button" aria-disabled="true">Check answer</button>
                 </div>
-                <p class="helper" id="vision-help">Run your answer through every step, then paste the result.</p>
-                <p class="vision-msg" id="vision-msg" role="status" data-tone="muted">Picking an image…</p>
+                <p class="helper" id="vision-help">Answer each image, join the answers with <code>|</code> (like <code>3|robot|banana</code>), run that through every step, then paste the result. One try per challenge.</p>
+                <p class="vision-msg" id="vision-msg" role="status" data-tone="muted">Picking images…</p>
               </li>
             </ol>
             <div class="vision-actions">
               <button class="btn btn-primary" id="vision-agent" type="button" aria-disabled="true">
                 <svg class="icon btn-icon" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg>
                 <span class="spinner" aria-hidden="true"></span>
-                <span class="btn-label">Let the agent solve it</span>
+                <span class="btn-label">Watch an agent solve one</span>
               </button>
               <button class="btn btn-ghost" id="vision-new" type="button" aria-disabled="true">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg>
-                <span>New image</span>
+                <span>New images</span>
               </button>
             </div>
             <details class="disclosure">
@@ -308,13 +310,13 @@
                 <svg class="icon chev" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg>
               </summary>
               <pre class="code-body" tabindex="0" aria-label="Public challenge JSON"><code id="vision-json"></code></pre>
-              <p class="small muted">No answer in here. That's the point.</p>
+              <p class="small muted">No answer in here, and the image links are one-time tokens. That's the point.</p>
             </details>
           </div>
         </div>
         <p class="honesty">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
-          <span>Images are generated with FLUX and every label was blind-checked by two models, then each picture was reviewed again for defects before it joined the pool. No vision model runs in your browser: the agent's LOOK step replays a real model's recorded blind answer for this image (with its measured time), then the pipeline runs live. This demo verifies in your browser; in production the pool and the check stay on your server.</span>
+          <span>Images are generated with FLUX and every label was blind-checked by two models, then each picture was reviewed again for defects before it joined the pool. The answers never reach your browser: images come through one-time links and our server checks your answer, once per challenge. No vision model runs here: "Watch an agent" replays a real model's recorded blind answers (with their measured times) on a separate showcase set, then the pipeline runs live.</span>
         </p>
         <p class="sr-only" id="vision-announce" aria-live="polite"></p>
       </div>
@@ -389,12 +391,12 @@
           <!-- vision:start -->
           <details>
             <summary><span>Is the image challenge real?</span><svg class="icon chev" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></summary>
-            <p>The images are real FLUX output, each label blind-checked by two independent model reads, then each picture reviewed again for defects. The demo agent replays a real model's recorded answer (no vision model runs in your browser), then computes the pipeline live. It's new in 1.0; its strength is how many answers the picture allows, so prefer signs and odd-one-out over small counts.</p>
+            <p>The images are real FLUX output, each label blind-checked by two independent model reads, then each picture reviewed again for defects. Each challenge asks about three of them and the server checks the answer once; the browser never gets the answers. The demo agent replays a real model's recorded answers on a separate showcase set (no vision model runs in your browser), then computes the pipeline live. Its strength is how many answers the pictures allow together, which is why a challenge has three.</p>
           </details>
           <!-- vision:end -->
           <details>
             <summary><span>What does the demo store?</span><svg class="icon chev" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></summary>
-            <p>Your score, theme and language, in this browser's localStorage. No cookies, no analytics calls, no backend.</p>
+            <p>Your score, theme and language, in this browser's localStorage. No cookies, no analytics calls. The one backend call is the image challenge: our server issues it and checks your answer, keeping only a short-lived note that the challenge was used and a per-IP count for its rate limit.</p>
           </details>
           <details>
             <summary><span>How does it compare to BOTCHA, Turingate and HATCHA?</span><svg class="icon chev" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></summary>

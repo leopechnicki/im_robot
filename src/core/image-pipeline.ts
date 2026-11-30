@@ -160,11 +160,35 @@ export function isPrintableAscii(s: string): boolean {
   return /^[\x20-\x7e]*$/.test(s)
 }
 
-/** The 8-char answer for `visualAnswer` under `seed` + `pipeline`. */
+/** Separator between the per-image answers of a multi-image challenge. */
+export const VISUAL_ANSWER_SEPARATOR = '|'
+
+/** Shown to agents when a challenge carries several images. */
+export const IMAGE_MULTI_INPUT_FORMAT =
+  'Answer every image, in order. Normalise each answer (trimmed, lower-case, single spaces, a number ' +
+  "written as digits), join them with '|' and no spaces (e.g. 3|robot|banana), then run the pipeline " +
+  "on seed + ':' + that string. The result is 8 lower-case hex characters."
+
+/**
+ * Pipeline input for a multi-image challenge: every answer normalised on its
+ * own ({@link normaliseVisualAnswer}), joined with `|` in image order.
+ */
+export function joinVisualAnswers(answers: readonly string[]): string {
+  return answers.map(normaliseVisualAnswer).join(VISUAL_ANSWER_SEPARATOR)
+}
+
+/**
+ * The 8-char answer for `visualAnswer` under `seed` + `pipeline`. Pass an
+ * array for a multi-image challenge (one answer per image, in order).
+ */
 export function computeImageAnswer(
   seed: string,
   pipeline: Operation[],
-  visualAnswer: string,
+  visualAnswer: string | readonly string[],
 ): string {
-  return executePipeline(seed + ':' + normaliseVisualAnswer(visualAnswer), pipeline)
+  const input =
+    typeof visualAnswer === 'string'
+      ? normaliseVisualAnswer(visualAnswer)
+      : joinVisualAnswers(visualAnswer)
+  return executePipeline(seed + ':' + input, pipeline)
 }

@@ -799,6 +799,113 @@ details[open] > summary .chev {
   text-transform: uppercase;
   color: var(--text-subtle);
 }
+/* Multi-image challenge (1.1.0): the frame shows the selected image, the
+   thumbs pick it, and the numbered questions match the thumbs. */
+.frame-num {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  min-width: 28px;
+  height: 28px;
+  padding: 0 var(--s-2);
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.frame-num:empty {
+  display: none;
+}
+.vision-thumbs {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  max-width: 440px;
+}
+.vision-thumbs:empty {
+  display: none;
+}
+.vision-thumb {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--t-base) var(--ease);
+}
+.vision-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vision-thumb .vision-q-num {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+}
+.vision-thumb:hover {
+  border-color: var(--border-strong);
+}
+.vision-thumb[aria-pressed='true'] {
+  border-color: var(--accent-edge);
+}
+.vision-thumb:focus-visible,
+.vision-q:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.vision-qlist {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-1);
+}
+.vision-q {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  width: 100%;
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.vision-q.is-current {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.vision-q-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.vision-qlist .recorded {
+  margin: 0 0 var(--s-1) calc(22px + var(--s-4));
+}
 .recorded {
   margin-top: var(--s-2);
   font-size: 15px;
@@ -1208,7 +1315,8 @@ details[open] > summary .chev {
     gap: var(--s-5);
     padding: var(--s-6) var(--s-5) var(--s-5);
   }
-  .vision-frame {
+  .vision-frame,
+  .vision-thumbs {
     max-width: none;
   }
 }

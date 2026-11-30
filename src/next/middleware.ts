@@ -1,7 +1,7 @@
 import type { NextMiddlewareConfig, NextRequestLike } from './types'
 import { ImRobotVerifier } from '../server/verifier'
 import { ProofTokenIssuer } from '../server/proof-token'
-import { RateLimiter } from '../server/rate-limiter'
+import { DEFAULT_RATE_LIMIT, RateLimiter } from '../server/rate-limiter'
 import {
   WEB_BOT_AUTH_ACCEPT_SIGNATURE,
   evaluateWebBotAuth,
@@ -46,9 +46,16 @@ export function createNextMiddleware(config: NextMiddlewareConfig) {
     secret: config.secret,
     difficulty: config.difficulty,
     ttl: config.ttl,
+    singleUse: config.singleUse,
   })
   const tokenIssuer = new ProofTokenIssuer({ secret: config.secret, tokenTTL: config.tokenTTL })
-  const rateLimiter = config.rateLimit ? new RateLimiter(config.rateLimit) : undefined
+  // Set: limits every request the middleware handles (as in 1.0).
+  // Unset (since 1.1.0): the default limit covers the challenge and verify
+  // endpoints only, so protected app routes are never throttled by surprise.
+  // `false` turns it off.
+  const explicitRateLimit = config.rateLimit !== undefined
+  const rateLimitConfig = explicitRateLimit ? config.rateLimit : DEFAULT_RATE_LIMIT
+  const rateLimiter = rateLimitConfig ? new RateLimiter({ ...rateLimitConfig }) : undefined
   const wbaVerifier = config.webBotAuth ? webBotAuthVerifierFor(config.webBotAuth) : undefined
 
   /**
@@ -62,7 +69,10 @@ export function createNextMiddleware(config: NextMiddlewareConfig) {
     const method = req.method?.toUpperCase() ?? 'GET'
 
     // ── Rate limiting ─────────────────────────────────────────────────
-    if (rateLimiter) {
+    const isImrobotEndpoint =
+      (method === 'GET' && pathname === `${imrobotBase}/challenge`) ||
+      (method === 'POST' && pathname === `${imrobotBase}/verify`)
+    if (rateLimiter && (explicitRateLimit || isImrobotEndpoint)) {
       const ip = req.ip ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
       const allowed = rateLimiter.isAllowed(ip)
       if (!allowed) {
