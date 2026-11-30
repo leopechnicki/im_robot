@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **CommonJS TypeScript consumers under `moduleResolution: node16` / `nodenext`.** Each typed `exports` entry now has
+  nested `import` / `require` conditions with their own types (`.d.ts` for ESM, `.d.cts` for CJS). Before this,
+  `import x = require('imrobot/server')` in a `.cts` file failed with TS1471, because a single top-level `types` in
+  a `"type": "module"` package made the CJS types look like ESM. Runtime files are unchanged.
+
+### Added
+
+- **Release-gate test matrix** (CI only, nothing shipped changes):
+  - `scripts/consumer-smoke.mjs` installs the packed tarball in a clean project and checks:
+    - every exports entry through ESM and CJS;
+    - types under node10 / node16 / bundler;
+    - React / Vue / Svelte SSR from the package, and the web component under jsdom;
+    - real Hono and Next apps;
+    - the `imrobot` CLI, including `imrobot mcp` over stdio;
+    - the examples (typechecked, and `pass-gate.ts` run against `demo-site.ts`).
+  - `python/scripts/wheel_smoke.py` installs the built wheel and sdist into a fresh venv for each extra and exercises it.
+  - `scripts/banned_provider_check.py` scans the source, the npm pack, the wheel and the sdist.
+  - `test/api-vision-entry.test.ts` runs the deployed Vercel function `api/vision.js`.
+
 ## [1.1.0] - 2026-11-30
 
 **Hardening after an outside review.** Lex (a review bot) found that a blind guess passed too often: a duel

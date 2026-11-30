@@ -1,0 +1,14 @@
+{
+  "_note": "Every key of imrobot's package.json \"exports\" map with the names a consumer must find there. A new subpath without a row here fails the release gate (scripts/consumer-smoke.mjs): add it, with its smoke, before it ships. dom = the entry needs a browser DOM at import time; svelte = ships .svelte source, compiled by the consumer.",
+  ".": { "names": ["generateChallenge", "solveChallenge", "verifyAnswer", "createToken", "invisibleVerify", "getStyles", "setupScreenshotShield", "SUPPORTED_DIFFICULTIES", "fnv1a", "hmacSign"] },
+  "./core": { "names": ["generateChallenge", "solveChallenge", "verifyAnswer", "createToken", "AdaptiveDifficulty", "invisibleVerify", "joinVisualAnswers"] },
+  "./server": { "names": ["ImRobotVerifier", "createVerifier", "ProofTokenIssuer", "requireAgent", "createAgentRouter", "RateLimiter", "ChallengeReplayGuard", "MemoryReplayStore", "buildDiscoveryDocument", "TurnstileVerifier"] },
+  "./next": { "names": ["createNextMiddleware", "createNextApiHandler"] },
+  "./hono": { "names": ["createHonoAgentRouter", "requireAgentHono"] },
+  "./mcp": { "names": ["createMCPServer", "IMRobotMCPServer", "TOOL_DEFINITIONS"] },
+  "./agent": { "names": ["passGate", "GateError", "generateAgentKey", "signRequest", "imrobotTools", "buildKeyDirectory"] },
+  "./react": { "names": ["ImRobot"] },
+  "./vue": { "names": ["ImRobot"] },
+  "./web-component": { "names": ["ImRobotElement", "register"], "dom": true },
+  "./svelte": { "svelte": true }
+}
