@@ -8,6 +8,8 @@ import {
   clientIp,
   createNodeHandler,
   createVisionApi,
+  createVisionHandlerFromDisk,
+  throttleKey,
   type ApiResponse,
   type PoolEntry,
 } from '../demo/server/vision-api'
@@ -225,10 +227,12 @@ describe('demo vision api: verify', () => {
     expect(verify(api, c.token, 'x')).toEqual({ ok: false, reason: 'expired' })
   })
 
-  it('without a long enough key, each instance seals with its own random key', () => {
+  it('without a long enough key, each instance seals with its own random key, and says so', () => {
     for (const key of [undefined, 'short']) {
-      const a = createVisionApi({ pool, readImage, secret: key })
-      const b = createVisionApi({ pool, readImage, secret: key })
+      const warnings: string[] = []
+      const warn = (m: string) => warnings.push(m)
+      const a = createVisionApi({ pool, readImage, secret: key, warn })
+      const b = createVisionApi({ pool, readImage, secret: key, warn })
       const c = body(a.handle({ method: 'GET', op: 'challenge', ip: IP }))
       const r = b.handle({
         method: 'POST',
@@ -237,7 +241,27 @@ describe('demo vision api: verify', () => {
         ip: IP,
       })
       expect(body(r)).toEqual({ ok: false, reason: 'invalid' })
+      expect(warnings).toHaveLength(2)
+      expect(warnings[0]).toContain('IMROBOT_DEMO_SECRET')
     }
+    const quiet: string[] = []
+    createVisionApi({ pool, readImage, secret: KEY_A, warn: (m) => quiet.push(m) })
+    expect(quiet).toEqual([])
+  })
+
+  it('a challenge token is not an image link and an image link is not a challenge', () => {
+    const { api } = setup()
+    const { c } = challenge(api)
+    expect(api.handle({ method: 'GET', op: 'image', t: c.token, ip: IP }).status).toBe(404)
+    expect(verify(api, tokenOf(c.images[0].src)!, 'x')).toEqual({ ok: false, reason: 'invalid' })
+  })
+
+  it('a small showcase set never shrinks live challenges', () => {
+    let replays = 0
+    const trimmed = pool.filter((e) => e.set !== 'replay' || replays++ < 1)
+    const api = createVisionApi({ pool: trimmed, readImage, secret: KEY_A })
+    expect(body(api.handle({ method: 'GET', op: 'challenge', ip: IP })).images).toHaveLength(3)
+    expect(body(api.handle({ method: 'GET', op: 'replay', ip: IP })).images).toHaveLength(1)
   })
 
   it('rejects malformed bodies and unknown routes', () => {
@@ -320,6 +344,78 @@ describe('demo vision api: helpers and the deployed bundle', () => {
     expect(clientIp({ headers: { 'x-real-ip': '5.6.7.8' } })).toBe('5.6.7.8')
     expect(clientIp({ headers: {}, socket: { remoteAddress: '9.9.9.9' } })).toBe('9.9.9.9')
     expect(clientIp({ headers: {} })).toBe('unknown')
+  })
+
+  it('throttleKey groups IPv6 by /64 and unwraps IPv4-mapped addresses', () => {
+    expect(throttleKey('203.0.113.7')).toBe('203.0.113.7')
+    expect(throttleKey('::ffff:203.0.113.7')).toBe('203.0.113.7')
+    expect(throttleKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2::/64')
+    expect(throttleKey('2001:db8:1:2::1')).toBe('2001:db8:1:2::/64')
+    expect(throttleKey('2001:0db8:0001:0002::ffff')).toBe('2001:db8:1:2::/64')
+    expect(throttleKey('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(throttleKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64')
+  })
+
+  it('the Node handler throttles a whole IPv6 /64 together', async () => {
+    const api = createVisionApi({ pool, readImage, secret: KEY_A, issuePerMinute: 2 })
+    const handler = createNodeHandler(api)
+    const status = async (ip: string) => {
+      const out = { statusCode: 0 }
+      await handler(
+        { method: 'GET', url: '/api/vision?op=challenge', headers: { 'x-forwarded-for': ip } },
+        {
+          get statusCode() {
+            return out.statusCode
+          },
+          set statusCode(v: number) {
+            out.statusCode = v
+          },
+          setHeader: () => undefined,
+          end: () => undefined,
+        },
+      )
+      return out.statusCode
+    }
+    expect(await status('2001:db8:1:2::1')).toBe(200)
+    expect(await status('2001:db8:1:2::2')).toBe(200)
+    expect(await status('2001:db8:1:2::3')).toBe(429)
+    expect(await status('2001:db8:1:3::1')).toBe(200)
+  })
+
+  it('the deployed handler works from the real pool directory', async () => {
+    const handler = createVisionHandlerFromDisk(poolDir, KEY_A)
+    const call = async (method: string, url: string, b?: unknown) => {
+      const out = { statusCode: 0, body: '' as string | Buffer }
+      await handler(
+        { method, url, headers: { 'x-forwarded-for': '198.51.100.9' }, body: b },
+        {
+          get statusCode() {
+            return out.statusCode
+          },
+          set statusCode(v: number) {
+            out.statusCode = v
+          },
+          setHeader: () => undefined,
+          end: (x?: string | Buffer) => {
+            out.body = x ?? ''
+          },
+        },
+      )
+      return out
+    }
+    const c = JSON.parse(String((await call('GET', '/api/vision?op=challenge')).body))
+    const entries: PoolEntry[] = []
+    for (const im of c.images) {
+      const r = await call('GET', im.src)
+      expect(r.statusCode).toBe(200)
+      entries.push(bySha.get(sha(r.body as Buffer))!)
+    }
+    const answer = solveImageChallenge(
+      c,
+      entries.map((e) => e.answer),
+    )
+    const v = await call('POST', '/api/vision?op=verify', { token: c.token, answer })
+    expect(JSON.parse(String(v.body))).toMatchObject({ ok: true })
   })
 
   it('the Node handler routes query strings and JSON bodies', async () => {

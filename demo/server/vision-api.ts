@@ -85,6 +85,8 @@ export interface VisionApiOptions {
   verifyPerMinute?: number
   /** Clock, for tests. */
   now?: () => number
+  /** Where configuration warnings go (default console.warn). */
+  warn?: (message: string) => void
 }
 
 export interface ApiResponse {
@@ -96,6 +98,8 @@ export interface ApiResponse {
 /** What a challenge token carries (sealed; the client cannot read it). */
 interface ChallengeClaims {
   v: 1
+  /** Token type: challenge. */
+  t: 'c'
   kind: ChallengeKind
   id: string
   /** Pool indices, in display order. */
@@ -108,6 +112,8 @@ interface ChallengeClaims {
 
 interface ImageClaims {
   v: 1
+  /** Token type: image link. */
+  t: 'i'
   c: string
   i: number
   expiresAt: number
@@ -172,17 +178,29 @@ class Throttle {
 export function createVisionApi(options: VisionApiOptions) {
   const now = options.now ?? Date.now
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS
+  const keyed = !!options.secret && options.secret.length >= 16
+  if (!keyed) {
+    // Not fatal (one instance still works), but on several instances a challenge
+    // issued by one is unknown to another. Say so once per cold start.
+    ;(options.warn ?? console.warn)(
+      `imrobot demo: IMROBOT_DEMO_SECRET is ${options.secret ? 'shorter than 16 characters' : 'not set'}; ` +
+        'using a random per-instance key, so challenges only verify on the instance that issued them.',
+    )
+  }
   const key = createHash('sha256')
     .update('imrobot-demo-seal:v1:')
-    .update(options.secret && options.secret.length >= 16 ? options.secret : randomBytes(32))
+    .update(keyed ? (options.secret as string) : randomBytes(32))
     .digest()
 
   const sets: Record<ChallengeKind, number[]> = { live: [], replay: [] }
   options.pool.forEach((e, i) => sets[e.set === 'replay' ? 'replay' : 'live'].push(i))
-  const perChallenge = Math.max(
-    1,
-    Math.min(options.imagesPerChallenge ?? 3, sets.live.length, sets.replay.length || Infinity),
-  )
+  const want = Math.max(1, options.imagesPerChallenge ?? 3)
+  // Each set is capped on its own: a small showcase set never shrinks live challenges.
+  const perKind: Record<ChallengeKind, number> = {
+    live: Math.min(want, sets.live.length),
+    replay: Math.min(want, sets.replay.length),
+  }
+  const perChallenge = perKind.live
 
   const issueThrottle = new Throttle(options.issuePerMinute ?? 20, now)
   const verifyThrottle = new Throttle(options.verifyPerMinute ?? 30, now)
@@ -242,11 +260,12 @@ export function createVisionApi(options: VisionApiOptions) {
     if (!issueThrottle.allow(ip)) {
       return json(429, { error: 'Too many challenges. Wait a minute.' }, { 'retry-after': '60' })
     }
-    const indices = pickDistinct(sets[kind], perChallenge)
+    const indices = pickDistinct(sets[kind], perKind[kind])
     if (!indices.length) return json(503, { error: 'No images available.' })
     const issuedAt = now()
     const claims: ChallengeClaims = {
       v: 1,
+      t: 'c',
       kind,
       id: randomHex(24),
       x: indices,
@@ -258,7 +277,7 @@ export function createVisionApi(options: VisionApiOptions) {
     const images = indices.map((i) => {
       const e = options.pool[i]
       const img: Record<string, unknown> = {
-        src: `/api/vision?op=image&t=${seal({ v: 1, c: claims.id, i, expiresAt: claims.expiresAt } satisfies ImageClaims)}`,
+        src: `/api/vision?op=image&t=${seal({ v: 1, t: 'i', c: claims.id, i, expiresAt: claims.expiresAt } satisfies ImageClaims)}`,
         width: e.width,
         height: e.height,
         question: e.question,
@@ -280,7 +299,7 @@ export function createVisionApi(options: VisionApiOptions) {
 
   function image(token: unknown): ApiResponse {
     const claims = open<ImageClaims>(token)
-    const entry = claims && claims.v === 1 ? options.pool[claims.i] : undefined
+    const entry = claims && claims.v === 1 && claims.t === 'i' ? options.pool[claims.i] : undefined
     if (!claims || !entry) return json(404, { error: 'Unknown image.' })
     if (now() > claims.expiresAt) return json(410, { error: 'Expired.' })
     if (!markOnce(served, `${claims.c}:${claims.i}`, claims.expiresAt)) {
@@ -311,7 +330,7 @@ export function createVisionApi(options: VisionApiOptions) {
       return json(400, { error: 'Send { token, answer }.' })
     }
     const claims = open<ChallengeClaims>(token)
-    if (!claims || claims.v !== 1 || !Array.isArray(claims.x)) {
+    if (!claims || claims.v !== 1 || claims.t !== 'c' || !Array.isArray(claims.x)) {
       return json(200, { ok: false, reason: 'invalid' })
     }
     if (now() > claims.expiresAt) return json(200, { ok: false, reason: 'expired' })
@@ -374,8 +393,10 @@ interface NodeRes {
 
 /**
  * Client IP for the throttle. On Vercel the platform sets `x-forwarded-for`
- * (left-most entry = the client) and strips spoofed copies; elsewhere the
- * socket address is used.
+ * (left-most entry = the client) and overwrites any copy the client sent.
+ * Behind another proxy, or on the local serve.mjs, that header is whatever the
+ * client says, so the throttle can be dodged there; only the Vercel deploy is
+ * meant to face the internet.
  */
 export function clientIp(req: NodeReq): string {
   const xff = req.headers['x-forwarded-for']
@@ -384,6 +405,28 @@ export function clientIp(req: NodeReq): string {
   const real = req.headers['x-real-ip']
   if (typeof real === 'string' && real.trim()) return real.trim()
   return req.socket?.remoteAddress ?? 'unknown'
+}
+
+/**
+ * Throttle key for an IP: IPv4 as is, IPv6 by its /64 (one subscriber usually
+ * holds a whole /64, so per-address limits would be free to dodge).
+ */
+export function throttleKey(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)
+  if (mapped) return mapped[1]
+  if (!ip.includes(':')) return ip
+  const [head, tail = ''] = ip.split('%')[0].toLowerCase().split('::')
+  const left = head ? head.split(':') : []
+  const right = ip.includes('::') && tail ? tail.split(':') : []
+  const groups = ip.includes('::')
+    ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+    : left
+  return (
+    groups
+      .slice(0, 4)
+      .map((g) => g.replace(/^0+(?=.)/, '') || '0')
+      .join(':') + '::/64'
+  )
 }
 
 async function readBody(req: NodeReq): Promise<unknown> {
@@ -430,7 +473,7 @@ export function createNodeHandler(api: VisionApi) {
       op: url.searchParams.get('op'),
       t: url.searchParams.get('t'),
       body,
-      ip: clientIp(req),
+      ip: throttleKey(clientIp(req)),
     })
     res.statusCode = out.status
     for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v)

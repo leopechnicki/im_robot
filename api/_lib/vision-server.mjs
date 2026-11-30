@@ -442,13 +442,22 @@ var Throttle = class {
 function createVisionApi(options) {
   const now = options.now ?? Date.now;
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
-  const key = createHash("sha256").update("imrobot-demo-seal:v1:").update(options.secret && options.secret.length >= 16 ? options.secret : randomBytes(32)).digest();
+  const keyed = !!options.secret && options.secret.length >= 16;
+  if (!keyed) {
+    ;
+    (options.warn ?? console.warn)(
+      `imrobot demo: IMROBOT_DEMO_SECRET is ${options.secret ? "shorter than 16 characters" : "not set"}; using a random per-instance key, so challenges only verify on the instance that issued them.`
+    );
+  }
+  const key = createHash("sha256").update("imrobot-demo-seal:v1:").update(keyed ? options.secret : randomBytes(32)).digest();
   const sets = { live: [], replay: [] };
   options.pool.forEach((e, i) => sets[e.set === "replay" ? "replay" : "live"].push(i));
-  const perChallenge = Math.max(
-    1,
-    Math.min(options.imagesPerChallenge ?? 3, sets.live.length, sets.replay.length || Infinity)
-  );
+  const want = Math.max(1, options.imagesPerChallenge ?? 3);
+  const perKind = {
+    live: Math.min(want, sets.live.length),
+    replay: Math.min(want, sets.replay.length)
+  };
+  const perChallenge = perKind.live;
   const issueThrottle = new Throttle(options.issuePerMinute ?? 20, now);
   const verifyThrottle = new Throttle(options.verifyPerMinute ?? 30, now);
   const spent = /* @__PURE__ */ new Map();
@@ -498,11 +507,12 @@ function createVisionApi(options) {
     if (!issueThrottle.allow(ip)) {
       return json(429, { error: "Too many challenges. Wait a minute." }, { "retry-after": "60" });
     }
-    const indices = pickDistinct(sets[kind], perChallenge);
+    const indices = pickDistinct(sets[kind], perKind[kind]);
     if (!indices.length) return json(503, { error: "No images available." });
     const issuedAt = now();
     const claims = {
       v: 1,
+      t: "c",
       kind,
       id: randomHex(24),
       x: indices,
@@ -514,7 +524,7 @@ function createVisionApi(options) {
     const images = indices.map((i) => {
       const e = options.pool[i];
       const img = {
-        src: `/api/vision?op=image&t=${seal({ v: 1, c: claims.id, i, expiresAt: claims.expiresAt })}`,
+        src: `/api/vision?op=image&t=${seal({ v: 1, t: "i", c: claims.id, i, expiresAt: claims.expiresAt })}`,
         width: e.width,
         height: e.height,
         question: e.question
@@ -535,7 +545,7 @@ function createVisionApi(options) {
   }
   function image(token) {
     const claims = open(token);
-    const entry = claims && claims.v === 1 ? options.pool[claims.i] : void 0;
+    const entry = claims && claims.v === 1 && claims.t === "i" ? options.pool[claims.i] : void 0;
     if (!claims || !entry) return json(404, { error: "Unknown image." });
     if (now() > claims.expiresAt) return json(410, { error: "Expired." });
     if (!markOnce(served, `${claims.c}:${claims.i}`, claims.expiresAt)) {
@@ -565,7 +575,7 @@ function createVisionApi(options) {
       return json(400, { error: "Send { token, answer }." });
     }
     const claims = open(token);
-    if (!claims || claims.v !== 1 || !Array.isArray(claims.x)) {
+    if (!claims || claims.v !== 1 || claims.t !== "c" || !Array.isArray(claims.x)) {
       return json(200, { ok: false, reason: "invalid" });
     }
     if (now() > claims.expiresAt) return json(200, { ok: false, reason: "expired" });
@@ -598,6 +608,16 @@ function clientIp(req) {
   const real = req.headers["x-real-ip"];
   if (typeof real === "string" && real.trim()) return real.trim();
   return req.socket?.remoteAddress ?? "unknown";
+}
+function throttleKey(ip) {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1];
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("%")[0].toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = ip.includes("::") && tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "") || "0").join(":") + "::/64";
 }
 async function readBody(req) {
   if (req.body !== void 0) {
@@ -641,7 +661,7 @@ function createNodeHandler(api) {
       op: url.searchParams.get("op"),
       t: url.searchParams.get("t"),
       body,
-      ip: clientIp(req)
+      ip: throttleKey(clientIp(req))
     });
     res.statusCode = out.status;
     for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
@@ -662,5 +682,6 @@ export {
   clientIp,
   createNodeHandler,
   createVisionApi,
-  createVisionHandlerFromDisk
+  createVisionHandlerFromDisk,
+  throttleKey
 };

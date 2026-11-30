@@ -93,7 +93,7 @@ async function fetchChallenge(
   }
 }
 
-async function postVerify(token: string, answer: string): Promise<VerifyReply | null> {
+async function postVerify(token: string, answer: string): Promise<VerifyReply> {
   try {
     const res = await fetch(`${API}?op=verify`, {
       method: 'POST',
@@ -102,9 +102,10 @@ async function postVerify(token: string, answer: string): Promise<VerifyReply | 
     })
     if (res.status === 429) return { ok: false, reason: 'throttled' }
     const data = (await res.json()) as VerifyReply
-    return data && typeof data.ok === 'boolean' ? data : null
+    return data && typeof data.ok === 'boolean' ? data : { ok: false, reason: 'network' }
   } catch {
-    return null
+    // Unknown whether the server saw it (and spent the challenge): say so.
+    return { ok: false, reason: 'network' }
   }
 }
 
@@ -114,6 +115,7 @@ const NOT_OK: Record<string, string> = {
   expired: 'Expired. That challenge is gone; the next one is fresh.',
   invalid: 'Our server no longer knows that challenge. Take new images.',
   throttled: 'Easy, robot. Too many tries from here; wait a minute.',
+  network: "Couldn't reach our server, so that answer may not have counted. Take new images.",
 }
 
 export function showOffline(section: HTMLElement): void {
@@ -324,7 +326,10 @@ export async function startVision(section: HTMLElement): Promise<void> {
   }
 
   /** Issue a challenge (live for humans, a showcase replay for the agent). */
-  async function load(op: 'challenge' | 'replay'): Promise<PublicChallenge | null> {
+  async function load(
+    op: 'challenge' | 'replay',
+    retried = false,
+  ): Promise<PublicChallenge | null> {
     const mine = ++seq
     stopTimer()
     current = null
@@ -337,11 +342,13 @@ export async function startVision(section: HTMLElement): Promise<void> {
     const got = await fetchChallenge(op)
     if (mine !== seq) return null
     if (got === 'throttled') {
+      dropBlobs()
       setState('error')
       say('warning', NOT_OK.throttled)
       return null
     }
     if (!got) {
+      dropBlobs()
       showOffline(section)
       return null
     }
@@ -355,6 +362,9 @@ export async function startVision(section: HTMLElement): Promise<void> {
     dropBlobs()
     if (!urls) {
       current = null
+      // Links are single-use and tied to the instance that issued them; one
+      // fresh challenge usually fixes a failed load.
+      if (!retried) return load(op, true)
       setState('error')
       say('danger', "Couldn't load the images. Try new ones.")
       return null
@@ -387,9 +397,12 @@ export async function startVision(section: HTMLElement): Promise<void> {
     }
     stopTimer()
     off(check, true)
+    off(newBtn, true)
     input.readOnly = true
+    const mine = seq
     const reply = await postVerify(current.c.token, value)
-    if (reply?.ok) {
+    if (mine !== seq) return // a newer challenge took over meanwhile
+    if (reply.ok) {
       setState('right')
       say(
         'success',
@@ -398,7 +411,7 @@ export async function startVision(section: HTMLElement): Promise<void> {
       announce('Correct')
     } else {
       setState('wrong')
-      say('danger', NOT_OK[reply?.reason ?? 'invalid'] ?? NOT_OK.invalid)
+      say('danger', NOT_OK[reply.reason] ?? NOT_OK.invalid)
       announce('Not correct')
     }
   }
@@ -434,9 +447,11 @@ export async function startVision(section: HTMLElement): Promise<void> {
     await replayChain(chips, values)
 
     input.value = out
+    const mine = seq
     const reply = await postVerify(c.token, out)
+    if (mine !== seq) return
     setState('agent-done')
-    if (reply?.ok) {
+    if (reply.ok) {
       say(
         'success',
         `Agent: ${escapeHtml(seen.join('|'))} → <code>${escapeHtml(out)}</code>, pipeline in ` +
@@ -445,7 +460,12 @@ export async function startVision(section: HTMLElement): Promise<void> {
     } else {
       const last = chips[chips.length - 1]
       if (last) setChip(last, 'failed')
-      say('danger', `The recorded answers did not verify (<code>${escapeHtml(out)}</code>).`)
+      say(
+        'danger',
+        reply.reason === 'network'
+          ? NOT_OK.network
+          : `The recorded answers did not verify (<code>${escapeHtml(out)}</code>).`,
+      )
     }
   }
 

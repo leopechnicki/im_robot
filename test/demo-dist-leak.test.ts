@@ -112,6 +112,9 @@ describe('built demo carries no image-pool data', () => {
         if (a.length < 3) continue
         const inDist = count(built, a)
         const inSource = count(source, a)
+        // A word the page copy also uses could hide one leaked copy under its
+        // source count; the structural test above (no questions, ids, file names
+        // or pool fields) is what catches a bundled pool.
         if (inDist > inSource) report.push(`${a}: ${inDist} hits in dist, ${inSource} in page copy`)
       }
       expect(report).toEqual([])

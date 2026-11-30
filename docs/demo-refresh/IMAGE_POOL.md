@@ -91,3 +91,22 @@ The demo issues challenges with the default 60 s TTL and one attempt.
 - The copy says the labels were "blind-checked by two models, then each picture was reviewed again for defects". It does not claim a human review.
 - In this demo the manifest, answers included, is in the client bundle. That is fine for a demo and wrong for production, where the pool and `verifyAnswer` stay on the server. The section says so.
 - Count images are the weakest type: a blind guess at a count from 2 to 7 passes about 1 time in 6. The FAQ already steers integrators to signs and odd-one-out.
+
+## 8. The server (since 1.1.0)
+
+Up to 1.0.0 the pool was bundled and the browser checked answers, so the page itself held every answer (Lex's review). Since 1.1.0 one Vercel function, `api/vision.js`, issues and checks image challenges. Its source is `demo/server/vision-api.ts`, bundled by `npm run build:demo-api`, and a test fails when the bundle is stale.
+
+| Route | What it does |
+|---|---|
+| `GET /api/vision?op=challenge` | 3 live images: questions, seed, pipeline, expiry, sealed token, sealed image links |
+| `GET /api/vision?op=replay` | 3 showcase images with the recorded model answers ("Watch an agent"); live challenges never use these 6 |
+| `GET /api/vision?op=image&t=…` | the webp for one link; each link works **once** and expires with its challenge |
+| `POST /api/vision?op=verify` | `{token, answer}` -> `{ok:true}` or `{ok:false, reason: wrong\|used\|expired\|invalid}`; **one answer per challenge**, right or wrong |
+
+Limits, stated plainly:
+
+- **Set `IMROBOT_DEMO_SECRET` in the Vercel project** (16 characters or more). Without it each function instance seals with its own random key: a challenge issued by one instance is `invalid` on another. The function logs a warning at cold start, and the page retries a failed image load once with a fresh challenge.
+- **Single use and the throttle live in one instance's memory** (no shared store on the free tier). A second instance could accept one more answer for the same token within its 60 s life. The throttle is 20 challenges and 30 answers per IP per minute, with IPv6 counted per /64.
+- **The throttle trusts `x-forwarded-for`.** Vercel overwrites that header, so it is the client's address there. Behind any other proxy, or on the local `demo/server/serve.mjs`, a client can set it and dodge the throttle.
+- **The pool and its ground truth are in this public repository.** Someone with the repo can match a picture's bytes, or a count question's noun, to its answer without looking. A real deployment keeps its pool private. This one demonstrates the flow.
+- **The answer space is the pictures'.** One answer per challenge stops retry loops. What keeps a blind guess from winning is three pictures that must all be right (`test/demo-vision-api.test.ts` runs the constant guess "1" against the server).
