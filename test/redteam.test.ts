@@ -682,7 +682,11 @@ describe('gate wiring', () => {
     }
     expect(y).toContain("REQUIRE_DEMO_DIST: '1'")
     expect(y).toContain("REQUIRE_LIB_DIST: '1'")
+    // The gate's own steps fail hard (Axon R2): no soft exits, no skippable steps.
     expect(y).not.toContain('continue-on-error')
+    expect(y).not.toMatch(/\|\|\s*(?:true|:|exit 0)\b|\|\|\s*:/)
+    expect(y).not.toMatch(/^\s+(?:-\s+)?if:/m)
+    expect(y).not.toMatch(/set \+e/)
   })
 
   it('every job that publishes, tags, releases or holds publishing credentials needs a red-team job', () => {
