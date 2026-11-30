@@ -47,11 +47,26 @@ export interface RedisLike {
   ): Promise<'OK' | null>
   /** EXISTS key — returns number of existing keys (0 or 1) */
   exists(key: string): Promise<number>
-  /** DEL key — returns number of deleted keys */
-  del(key: string): Promise<number>
-  /** KEYS pattern — returns matching keys (use with caution in production) */
-  keys(pattern: string): Promise<string[]>
+  /**
+   * DEL key [key ...] — returns number of deleted keys.
+   * Must accept several keys in one call (ioredis does): resetAsync deletes a SCAN page at a time.
+   */
+  del(...keys: string[]): Promise<number>
+  /**
+   * SCAN cursor MATCH pattern COUNT count — one page of an incremental, non-blocking key walk.
+   * Resolves to `[nextCursor, keys]`; a next cursor of `'0'` means the walk is complete.
+   */
+  scan(
+    cursor: string | number,
+    matchOption: 'MATCH',
+    pattern: string,
+    countOption: 'COUNT',
+    count: number,
+  ): Promise<[cursor: string, keys: string[]]>
 }
+
+/** Keys requested per SCAN page (a hint to Redis) and deleted per DEL call in resetAsync. */
+const SCAN_COUNT = 100
 
 /** Configuration for RedisReplayStore */
 export interface RedisReplayStoreConfig {
@@ -138,16 +153,22 @@ export class RedisReplayStore {
   /**
    * Remove all replay guard entries for this key prefix from Redis.
    *
-   * WARNING: Uses KEYS command — do not use in production under high load.
-   * Prefer per-key deleteAsync for individual invalidations.
+   * Walks the keyspace with a cursor `SCAN ... MATCH <prefix>* COUNT 100` and deletes each
+   * page with one `DEL`, so Redis is never blocked by a single whole-keyspace `KEYS` call.
+   * SCAN guarantees every key that exists for the whole walk is returned; keys written
+   * while the reset runs may survive it. Glob characters in the prefix (`*`, `?`, `[`, `]`,
+   * `\`) are escaped, so only keys that literally start with the prefix match.
    *
    * @returns Promise resolving when all matching keys are deleted
    */
   async resetAsync(): Promise<void> {
-    const keys = await this.redis.keys(`${this.keyPrefix}*`)
-    if (keys.length > 0) {
-      await Promise.all(keys.map((k) => this.redis.del(k)))
-    }
+    const pattern = `${escapeGlob(this.keyPrefix)}*`
+    let cursor = '0'
+    do {
+      const [next, keys] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', SCAN_COUNT)
+      if (keys.length > 0) await this.redis.del(...keys)
+      cursor = String(next)
+    } while (cursor !== '0')
   }
 
   /**
@@ -159,4 +180,9 @@ export class RedisReplayStore {
   destroy(): void {
     // Redis lifecycle is owned by the caller; nothing to clean up here.
   }
+}
+
+/** Escape Redis glob metacharacters so a key prefix matches literally in SCAN MATCH. */
+function escapeGlob(s: string): string {
+  return s.replace(/[*?[\]\\]/g, '\\$&')
 }
