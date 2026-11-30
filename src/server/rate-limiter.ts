@@ -94,13 +94,14 @@ export class RateLimiter {
    * scan from the front.
    */
   private prune(timestamps: number[], now: number): number[] {
-    // A request at time T0 stays in the window until `now - T0 >= windowMs`,
-    // i.e. drop when T0 + windowMs <= now (equivalently T0 < cutoff).
-    // Strict-less-than matches the previous fixed-window semantic at the
-    // 1ms boundary.
+    // A request at time T0 counts while `now - T0 < windowMs` and ages out
+    // once `now - T0 >= windowMs`, i.e. drop when T0 <= cutoff. So a slot
+    // frees at exactly `T0 + windowMs` -- the `resetAt` that getStatus()
+    // reports and the middlewares send as Retry-After / X-RateLimit-Reset --
+    // and the window end is exclusive, like the Python SDK's limiter.
     const cutoff = now - this.windowMs
     let drop = 0
-    while (drop < timestamps.length && timestamps[drop] < cutoff) {
+    while (drop < timestamps.length && timestamps[drop] <= cutoff) {
       drop++
     }
     if (drop > 0) timestamps.splice(0, drop)

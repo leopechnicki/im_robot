@@ -49,6 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nested `import` / `require` conditions with their own types (`.d.ts` for ESM, `.d.cts` for CJS). Before this,
   `import x = require('imrobot/server')` in a `.cts` file failed with TS1471, because a single top-level `types` in
   a `"type": "module"` package made the CJS types look like ESM. Runtime files are unchanged.
+- **`RateLimiter` frees a slot at exactly `resetAt`.** A request made at `T0` now ages out at `T0 + windowMs`,
+  the time `getStatus().resetAt` reports and the middlewares send as `Retry-After` / `X-RateLimit-Reset`.
+  Before, it was still counted at that instant, so a client that retried exactly on time got one more 429.
+  This matches the Python SDK, whose window end is also exclusive.
 
 ## [1.1.0] - 2026-11-30
 
