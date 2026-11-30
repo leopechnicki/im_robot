@@ -327,6 +327,28 @@ def solve_challenge(challenge: Union[Challenge, SignedChallenge, dict[str, Any]]
 # ---------------------------------------------------------------------------
 
 
+def _quote_arg(s: str) -> str:
+    r"""A string argument as printed in a pipeline (since 1.2.0), same as the JS
+    ``quoteArg``: a JSON string literal with every UTF-16 unit outside printable
+    ASCII escaped as ``\uXXXX``. A control character used to print as nothing."""
+    out = ['"']
+    for ch in s:
+        c = ord(ch)
+        if c == 0x22:
+            out.append('\\"')
+        elif c == 0x5C:
+            out.append("\\\\")
+        elif 0x20 <= c <= 0x7E:
+            out.append(ch)
+        elif c > 0xFFFF:
+            v = c - 0x10000
+            out.append(f"\\u{0xD800 + (v >> 10):04x}\\u{0xDC00 + (v & 0x3FF):04x}")
+        else:
+            out.append(f"\\u{c:04x}")
+    out.append('"')
+    return "".join(out)
+
+
 def format_operation(op: Operation) -> str:
     """Return a short debug string for a single operation."""
     kind = op["op"]
@@ -342,13 +364,13 @@ def format_operation(op: Operation) -> str:
     if kind == "repeat":
         return f"repeat({op['times']})"
     if kind == "replace":
-        return f"replace(\"{op['search']}\", \"{op['replacement']}\")"
+        return f"replace({_quote_arg(op['search'])}, {_quote_arg(op['replacement'])})"
     if kind == "pad_start":
-        return f"pad_start({op['length']}, \"{op['fill']}\")"
+        return f"pad_start({op['length']}, {_quote_arg(op['fill'])})"
     if kind == "xor_encode":
         return f"xor_encode({op['key']})"
     if kind == "count_chars":
-        return f"count_chars(\"{op['char']}\")"
+        return f"count_chars({_quote_arg(op['char'])})"
     if kind == "caesar":
         return f"caesar({op['shift']})"
     if kind == "sha256_hash":

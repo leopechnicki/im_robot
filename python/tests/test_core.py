@@ -6,6 +6,8 @@ so a Python solver interoperates with a JS-issued challenge and vice versa.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from imrobot import execute_operation, execute_pipeline, fnv1a, solve_challenge
@@ -208,3 +210,27 @@ class TestFormat:
         assert "reverse()" in formatted
         assert "to_upper()" in formatted
         assert formatted.count("\n") == 2  # seed line + 2 ops
+
+    def test_format_escapes_unreadable_chars(self):
+        # Since 1.2.0, same as JS quoteArg: a control character used to print as nothing.
+        assert (
+            format_operation({"op": "replace", "search": "\x0b", "replacement": "1"})
+            == 'replace("\\u000b", "1")'
+        )
+        assert format_operation({"op": "pad_start", "length": 3, "fill": "\xe9"}) == (
+            'pad_start(3, "\\u00e9")'
+        )
+        assert format_operation({"op": "count_chars", "char": '"'}) == 'count_chars("\\"")'
+        assert format_operation({"op": "replace", "search": "\\", "replacement": "a"}) == (
+            'replace("\\\\", "a")'
+        )
+        assert format_operation({"op": "replace", "search": "\U0001f600", "replacement": "a"}) == (
+            'replace("\\ud83d\\ude00", "a")'
+        )
+        assert format_operation({"op": "replace", "search": "a", "replacement": "0"}) == (
+            'replace("a", "0")'
+        )
+        for c in range(0x180):
+            printed = format_operation({"op": "replace", "search": chr(c), "replacement": "x"})
+            assert all(0x20 <= ord(ch) <= 0x7E for ch in printed)
+            assert json.loads(f"[{printed[8:-1]}]") == [chr(c), "x"]

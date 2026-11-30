@@ -205,6 +205,25 @@ export function executePipeline(seed: string, pipeline: Operation[]): string {
   return pipeline.reduce((value, op) => executeOperation(value, op), seed)
 }
 
+/**
+ * A string argument as it is printed in a pipeline (since 1.2.0): a JSON string
+ * literal with every UTF-16 unit outside printable ASCII escaped as `\uXXXX`.
+ * After `xor_encode` a `replace` search can be a control character, which used
+ * to print as nothing at all, so a person reading the screen could not run the
+ * step. Printable ASCII prints as before (`"` and `\` get a backslash).
+ */
+function quoteArg(s: string): string {
+  let out = '"'
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    if (c === 0x22) out += '\\"'
+    else if (c === 0x5c) out += '\\\\'
+    else if (c >= 0x20 && c <= 0x7e) out += s[i]
+    else out += '\\u' + c.toString(16).padStart(4, '0')
+  }
+  return out + '"'
+}
+
 export function formatOperation(op: Operation): string {
   switch (op.op) {
     case 'reverse':
@@ -228,13 +247,13 @@ export function formatOperation(op: Operation): string {
     case 'repeat':
       return `repeat(${op.times})`
     case 'replace':
-      return `replace("${op.search}", "${op.replacement}")`
+      return `replace(${quoteArg(op.search)}, ${quoteArg(op.replacement)})`
     case 'pad_start':
-      return `pad_start(${op.length}, "${op.fill}")`
+      return `pad_start(${op.length}, ${quoteArg(op.fill)})`
     case 'xor_encode':
       return `xor_encode(${op.key})`
     case 'count_chars':
-      return `count_chars("${op.char}")`
+      return `count_chars(${quoteArg(op.char)})`
     case 'caesar':
       return `caesar(${op.shift})`
     case 'slice_alternate':
@@ -373,18 +392,18 @@ export function formatOperationNL(op: Operation): string {
 
     case 'replace':
       return pick([
-        `Replace every "${op.search}" with "${op.replacement}"`,
-        `Substitute all occurrences of "${op.search}" for "${op.replacement}"`,
-        `Swap each "${op.search}" to "${op.replacement}"`,
-        `Change every instance of "${op.search}" to "${op.replacement}"`,
+        `Replace every ${quoteArg(op.search)} with ${quoteArg(op.replacement)}`,
+        `Substitute all occurrences of ${quoteArg(op.search)} for ${quoteArg(op.replacement)}`,
+        `Swap each ${quoteArg(op.search)} to ${quoteArg(op.replacement)}`,
+        `Change every instance of ${quoteArg(op.search)} to ${quoteArg(op.replacement)}`,
       ])
 
     case 'pad_start':
       return pick([
-        `Pad the start with "${op.fill}" until the length is ${op.length}`,
-        `Left-pad with "${op.fill}" to reach ${op.length} characters`,
-        `Prepend "${op.fill}" characters until the string is ${op.length} long`,
-        `Front-fill with "${op.fill}" to a total length of ${op.length}`,
+        `Pad the start with ${quoteArg(op.fill)} until the length is ${op.length}`,
+        `Left-pad with ${quoteArg(op.fill)} to reach ${op.length} characters`,
+        `Prepend ${quoteArg(op.fill)} characters until the string is ${op.length} long`,
+        `Front-fill with ${quoteArg(op.fill)} to a total length of ${op.length}`,
       ])
 
     case 'xor_encode':
@@ -397,10 +416,10 @@ export function formatOperationNL(op: Operation): string {
 
     case 'count_chars':
       return pick([
-        `Count how many times "${op.char}" appears`,
-        `Return the number of occurrences of "${op.char}"`,
-        `Tally every "${op.char}" in the string`,
-        `Count all instances of the character "${op.char}"`,
+        `Count how many times ${quoteArg(op.char)} appears`,
+        `Return the number of occurrences of ${quoteArg(op.char)}`,
+        `Tally every ${quoteArg(op.char)} in the string`,
+        `Count all instances of the character ${quoteArg(op.char)}`,
       ])
 
     case 'caesar':

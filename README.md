@@ -513,7 +513,7 @@ The challenge text is **blurred by default** and only revealed when the user hov
 
 An additional JavaScript shield detects screenshot shortcuts (PrintScreen, Cmd+Shift+3/4/5, Ctrl+Shift+S) and window blur/visibility changes, applying an extra blur layer that overrides even the hover state.
 
-Combined with the hidden nonce (not displayed visually) and TTL expiry, this makes screenshot+OCR workflows ineffective — even if the blur were bypassed, the nonce is missing from the visual output.
+Combined with the hidden nonce (not displayed visually) and TTL expiry, this makes screenshot+OCR workflows ineffective — even if the blur were bypassed, the nonce is missing from the visual output. The `fullSeed` prop (`full-seed` attribute) turns this part off on purpose: use it only where a person should be able to solve from the screen, like a demo.
 
 > **Note:** AI agents are unaffected — they read challenge data from the DOM, not from the screen.
 
@@ -628,6 +628,7 @@ Every operation has 3–4 distinct phrasings that are randomly selected on each 
 | `theme`      | `'light' \| 'dark'`               | `'light'`      | Color theme                                                      |
 | `size`       | `'compact' \| 'standard'`         | `'standard'`   | Widget size — `compact` for smaller footprint (320px)            |
 | `ttl`        | `number`                          | per-difficulty | Challenge time-to-live in ms (easy: 30s, medium: 20s, hard: 15s) |
+| `fullSeed`   | `boolean`                         | `false`        | Show the whole seed, nonce included (web component: `full-seed` attribute). Since 1.2.0. Off = the nonce stays off screen (anti-OCR); on = a person can solve from the screen, as in the demo's human-vs-agent duel |
 | `onVerified` | `(token) => void`                 | —              | Callback on successful verification                              |
 | `onError`    | `(error) => void`                 | —              | Callback on failed verification                                  |
 

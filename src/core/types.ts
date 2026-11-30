@@ -53,7 +53,7 @@ export interface Challenge {
   seed: string
   /** The portion of the seed shown on screen */
   visibleSeed: string
-  /** Hidden nonce — only present in the JSON data attribute, never displayed */
+  /** Hidden nonce: in the JSON data attribute; on screen only when the widget's full-seed option is on (1.2.0) */
   nonce: string
   pipeline: Operation[]
   verification: string

@@ -16,6 +16,8 @@
     theme = 'light',
     size = 'standard',
     ttl = 0,
+    // Show the whole seed (visible part + nonce), since 1.2.0. Default false: the hidden nonce defeats OCR.
+    fullSeed = false,
     onVerified = (_token) => {},
     onError = (_error) => {},
   } = $props()
@@ -33,7 +35,9 @@
   let cleanupShield = null
 
   let css = $derived(getStyles(theme, size))
-  let display = $derived(formatPipeline(challenge.visibleSeed, challenge.pipeline))
+  let display = $derived(
+    formatPipeline(fullSeed ? challenge.seed : challenge.visibleSeed, challenge.pipeline),
+  )
   let challengeJson = $derived(JSON.stringify(challenge))
   let totalSec = $derived(challenge.ttl / 1000)
   let pct = $derived((remainingSeconds / totalSec) * 100)

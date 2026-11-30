@@ -84,6 +84,13 @@ export function initHero(): void {
     // A 0 · 0 chip before anyone played reads as "nobody uses this": keep its space, show it from the first round.
     scoreChip?.toggleAttribute('data-empty', !played && score.humans + score.agents === 0)
   }
+  function addHumanPoint() {
+    played = true
+    score = { ...score, humans: score.humans + 1 }
+    writeStore(SCORE_KEY, JSON.stringify(score))
+    renderScore()
+    bump(humansEl)
+  }
   function addAgentPoint() {
     score = { ...score, agents: score.agents + 1 }
     writeStore(SCORE_KEY, JSON.stringify(score))
@@ -241,6 +248,10 @@ export function initHero(): void {
       const w = document.createElement('imrobot-widget') as ImRobotElement
       w.setAttribute('difficulty', 'medium')
       w.setAttribute('ttl', String(TTL_MS))
+      // A fair duel: the screen shows the full seed (visible part + nonce) and every step,
+      // exactly what the agent reads from the challenge JSON. The library hides the nonce
+      // by default (anti-OCR); this demo opts in so a human who does the work can win.
+      w.setAttribute('full-seed', '')
       w.setAttribute('theme', currentTheme())
       w.addEventListener('imrobot-verified', ((e: CustomEvent<ImRobotToken>) =>
         onVerified(e.detail)) as EventListener)
@@ -264,11 +275,15 @@ export function initHero(): void {
 
   function onVerified(token: ImRobotToken) {
     if (agentRunning) return // the agent path reports its own result
+    // Not the agent button, so a person typed it (also before pressing "Try it yourself":
+    // the widget's own 20 s ran from the same mount).
     stopClock()
     setState('pass')
     hideChain()
-    say('success', "Verified. Either you're a robot or you opened DevTools. Both count.")
-    addAgentPoint()
+    const took = fmtSeconds(token.elapsed)
+    say('success', `Verified in <strong class="num">${took}</strong>. A point for the humans.`)
+    announce('Verified. A point for the humans.')
+    addHumanPoint()
     showToken(token)
   }
 
@@ -318,7 +333,7 @@ export function initHero(): void {
     showToken(null)
     if (!mount()) return loadError()
     setState('human')
-    say('muted', "Go. Type the pipeline's output and press Verify.")
+    say('muted', 'Go. Run every step on the seed, in order, then type the result and press Verify.')
     announce(`${Math.round(ttl / 1000)} seconds. Go.`)
     startClock()
     widget?.shadowRoot?.querySelector<HTMLInputElement>('.imrobot-input')?.focus()
