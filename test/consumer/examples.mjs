@@ -22,6 +22,8 @@ try {
     site.stdout.on('data', (d) => {
       if (String(d).includes('imrobot demo site on')) {
         clearTimeout(timer)
+        site.stdout.removeAllListeners('data')
+        site.stdout.resume() // keep draining so a chatty site never blocks on a full pipe
         resolve()
       }
     })

@@ -312,18 +312,25 @@ def run_scenario(name: str, dist: Path, version: str) -> tuple[bool, str]:
         venv.create(env_dir, with_pip=True, clear=True)
         py = str(_venv_python(env_dir))
         pip = [py, "-m", "pip", "install", "--disable-pip-version-check", "--no-input", "-q"]
-        r = subprocess.run(
-            [*pip, target, *EXTRA_REQS.get(name, [])], cwd=tmp, capture_output=True, text=True
-        )
-        if r.returncode != 0:
-            return False, f"pip install {target} failed:\n{r.stdout}\n{r.stderr}"
-        r = subprocess.run(
-            [py, "-I", str(Path(__file__).resolve()), "--probe", name, "--version", version],
-            cwd=tmp,
-            capture_output=True,
-            text=True,
-            timeout=600,
-        )
+        try:
+            r = subprocess.run(
+                [*pip, target, *EXTRA_REQS.get(name, [])],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                timeout=1200,
+            )
+            if r.returncode != 0:
+                return False, f"pip install {target} failed:\n{r.stdout}\n{r.stderr}"
+            r = subprocess.run(
+                [py, "-I", str(Path(__file__).resolve()), "--probe", name, "--version", version],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                timeout=600,
+            )
+        except subprocess.TimeoutExpired as e:
+            return False, f"timed out after {e.timeout:.0f} s: {' '.join(map(str, e.cmd))}"
         return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 

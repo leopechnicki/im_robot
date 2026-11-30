@@ -40,9 +40,15 @@ function sh(cmd, cmdArgs, cwd, extra = {}) {
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? String(r.error) : ''}`, ms: Date.now() - started }
 }
 
+function cleanup() {
+  if (!args.includes('--keep')) rmSync(work, { recursive: true, force: true })
+  else console.log(`kept ${work}`)
+}
+
 function must(label, r) {
   if (r.code !== 0) {
     console.error(`::error::consumer smoke setup failed at ${label}\n${r.out}`)
+    cleanup()
     process.exit(1)
   }
   console.log(`setup ${label}: ok (${(r.ms / 1000).toFixed(1)} s)`)
@@ -58,6 +64,7 @@ if (!tarball) {
   const name = readdirSync(work).find((f) => /^imrobot-.*\.tgz$/.test(f))
   if (!name) {
     console.error(`::error::npm pack produced no imrobot-*.tgz in ${work}`)
+    cleanup()
     process.exit(1)
   }
   tarball = path.join(work, name)
@@ -70,7 +77,8 @@ cpSync(path.join(root, 'test', 'consumer'), app, {
 })
 cpSync(path.join(root, 'examples'), path.join(app, 'examples'), { recursive: true })
 
-const npmFlags = ['--no-audit', '--no-fund', '--omit=optional', '--loglevel=error']
+// No --omit=optional: tsx needs esbuild's per-platform binary, which is an optional dependency.
+const npmFlags = ['--no-audit', '--no-fund', '--loglevel=error']
 must('npm ci (consumer deps)', sh('npm', ['ci', ...npmFlags], app))
 must('npm install <tarball>', sh('npm', ['install', '--no-save', ...npmFlags, tarball], app))
 
@@ -99,8 +107,7 @@ for (const [name, cmd, cmdArgs] of checks) {
 
 const failed = results.filter((r) => r.code !== 0).map((r) => r.name)
 console.log(`\nnode ${process.version}: ${results.length - failed.length}/${results.length} checks passed`)
-if (!args.includes('--keep')) rmSync(work, { recursive: true, force: true })
-else console.log(`kept ${work}`)
+cleanup()
 if (failed.length) {
   console.error(`::error::consumer smoke FAILED: ${failed.join(', ')}`)
   process.exit(1)

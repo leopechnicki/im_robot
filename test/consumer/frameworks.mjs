@@ -28,7 +28,8 @@ const { solveChallenge } = await import('imrobot')
   const { renderToString } = await import('vue/server-renderer')
   const { ImRobot } = await import('imrobot/vue')
   const html = await renderToString(createSSRApp({ render: () => h(ImRobot, { difficulty: 'easy' }) }))
-  assert.match(html, /imrobot/, 'vue SSR renders the widget')
+  assert.match(html, /class="imrobot[\s"]/, 'vue SSR renders the widget root')
+  assert.match(html, /class="imrobot-header"/, 'vue SSR renders the widget header')
   console.log(`vue: SSR ${html.length} chars ok`)
 }
 
@@ -37,6 +38,12 @@ const { solveChallenge } = await import('imrobot')
 {
   const file = fileURLToPath(import.meta.resolve('imrobot/svelte'))
   assert.match(file, /ImRobot\.svelte$/, `imrobot/svelte resolves to the component (${file})`)
+  // import.meta.resolve takes the "import" branch; Svelte tooling (vite-plugin-svelte) takes the "svelte" one.
+  // Both must point at the same shipped file.
+  const pkgUrl = new URL('./node_modules/imrobot/', import.meta.url)
+  const svelteCond = JSON.parse(readFileSync(new URL('package.json', pkgUrl), 'utf8')).exports['./svelte'].svelte
+  assert.equal(typeof svelteCond, 'string', 'exports["./svelte"] has a "svelte" condition')
+  assert.equal(fileURLToPath(new URL(svelteCond, pkgUrl)), file, 'the "svelte" and "import" conditions ship the same file')
   const { compile } = await import('svelte/compiler')
   const source = readFileSync(file, 'utf8')
   compile(source, { generate: 'client', filename: 'ImRobot.svelte' })
@@ -47,7 +54,8 @@ const { solveChallenge } = await import('imrobot')
   const Component = (await import(pathToFileURL(out).href)).default
   const { render } = await import('svelte/server')
   const { body } = render(Component, { props: { difficulty: 'easy' } })
-  assert.match(body, /imrobot/, 'svelte SSR renders the widget')
+  assert.match(body, /class="imrobot[\s"]/, 'svelte SSR renders the widget root')
+  assert.match(body, /class="imrobot-header[\s"]/, 'svelte SSR renders the widget header')
   console.log(`svelte: compiled (client + server) and SSR ${body.length} chars ok`)
 }
 
@@ -65,7 +73,9 @@ const { solveChallenge } = await import('imrobot')
   const el = document.createElement('imrobot-widget')
   el.setAttribute('difficulty', 'easy')
   document.body.appendChild(el)
-  assert.ok(el.shadowRoot && el.shadowRoot.innerHTML.includes('imrobot'), 'web component renders into its shadow root')
+  assert.ok(el.shadowRoot, 'web component attaches a shadow root')
+  assert.ok(el.shadowRoot.querySelector('.imrobot-header'), 'web component renders its header')
+  assert.ok(el.shadowRoot.querySelector('.imrobot-input'), 'web component renders its answer input')
   el.remove()
   const cjs = require('imrobot/web-component')
   assert.equal(typeof cjs.register, 'function', 'web component CJS entry')
