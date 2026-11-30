@@ -24,9 +24,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The red-team gate on the commit this run would release. Red = no tag, no
+  # publish, red run (the guard names it).
+  redteam:
+    name: Red team
+    permissions:
+      contents: read
+    uses: ./.github/workflows/redteam.yml
+    with:
+      ref: ${{ github.sha }}
+
   release:
     # Release only what main holds: a dispatch from another branch must not tag it.
     # Skipped here = red run (the guard requires release == success).
+    needs: redteam
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -194,19 +205,23 @@ jobs:
 
   # Last word on the run's colour. Green = released or nothing to release.
   guard:
-    needs: [release, publish, bump]
+    needs: [redteam, release, publish, bump]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Fail loudly on a blocked or broken release
         env:
+          REDTEAM_RESULT: ${{ needs.redteam.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
           BUMP_RESULT: ${{ needs.bump.result }}
           BLOCKED: ${{ needs.release.outputs.blocked }}
           REASON: ${{ needs.release.outputs.blocked_reason }}
         run: |
-          echo "release=${RELEASE_RESULT} publish=${PUBLISH_RESULT} bump=${BUMP_RESULT} blocked=${BLOCKED}"
+          echo "redteam=${REDTEAM_RESULT} release=${RELEASE_RESULT} publish=${PUBLISH_RESULT} bump=${BUMP_RESULT} blocked=${BLOCKED}"
+          if [ "$REDTEAM_RESULT" != "success" ]; then
+            echo "::error::red-team gate ${REDTEAM_RESULT}: nothing was released"; exit 1
+          fi
           if [ "$RELEASE_RESULT" != "success" ]; then
             echo "::error::release job ${RELEASE_RESULT} (runs on main only)"; exit 1
           fi

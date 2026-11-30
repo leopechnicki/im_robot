@@ -30,8 +30,20 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
+  # The red-team gate on the exact ref that is about to be published. Own job in
+  # a called workflow: the publish job below stays in publish.yml, so the npm
+  # trusted publisher (publish.yml) still matches.
+  redteam:
+    name: Red team
+    permissions:
+      contents: read
+    uses: ./.github/workflows/redteam.yml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+
   publish:
     name: Publish
+    needs: redteam
     runs-on: ubuntu-latest
 
     permissions:

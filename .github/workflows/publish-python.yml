@@ -16,8 +16,18 @@ on:
         default: false
 
 jobs:
+  # The red-team gate on the tagged commit before anything reaches PyPI.
+  redteam:
+    name: Red team
+    permissions:
+      contents: read
+    uses: ./.github/workflows/redteam.yml
+    with:
+      ref: ${{ github.ref }}
+
   build-and-publish:
     name: Build + publish to PyPI
+    needs: redteam
     runs-on: ubuntu-latest
     environment:
       name: pypi

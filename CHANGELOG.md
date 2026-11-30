@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Demo: no answer is checked unless every image was fetched.** Each image response of `/api/vision` now
+  carries a sealed receipt (`x-imrobot-receipt`), and `op=verify` takes `{ token, answer, receipts }`. Without one
+  receipt per image of the challenge the answer is refused with `reason: "unseen"` and the challenge is spent.
+  Fixed: the challenge JSON names each question and the demo pool is public, so a script could answer some
+  challenges from the question text alone (388 of 10,000 challenges, 3.9%, measured before the fix) without
+  loading a single image.
+
+### Added
+
+- **Red-team gate in CI** (`.github/workflows/redteam.yml`, job "Red team gate"): runs on every pull request and
+  push to main, and the npm publish, PyPI publish and Auto Release workflows `need` it before they ship. It checks
+  that no pool question, id, file name or answer key is in the built demo, the npm package (including source maps),
+  the HTML pages or the test fixtures, and that no image file is named after an answer; plays 10,000 challenges per
+  attack (always "1", the best constant, uniform random) against the duel verifier and the demo server with a 2%
+  ceiling each; replays and expires tokens; and answers without fetching the images.
+
 ## [1.1.0] - 2026-11-30
 
 **Hardening after an outside review.** Lex (a review bot) found that a blind guess passed too often: a duel

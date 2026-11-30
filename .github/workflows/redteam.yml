@@ -1,0 +1,74 @@
+name: Red team
+
+# The red-team gate (test/redteam.test.ts, plus the demo answer-leak, demo
+# server, server-hardening and answer-space suites):
+#   (a) no answer key in what ships: npm package incl. source maps, built demo,
+#       HTML pages, test fixtures, image file names and bytes
+#   (b) always "1", the best constant and uniform random each win <= 2% over
+#       10,000 challenges, against the duel verifier and the demo server
+#   (c) replayed or expired challenges and tokens fail
+#   (d) no image answer counts without fetching the images
+#
+# "Red team gate" is a required check on main, and the npm publish, PyPI
+# publish and Auto Release workflows call this workflow and `need` it: nothing
+# ships while it is red.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to check (default the caller's commit).
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  redteam:
+    name: Red team gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the npm package
+        run: npm run build
+
+      - name: Server bundle is current
+        run: node scripts/build-demo-api.mjs --check
+
+      - name: Build the demo the way Vercel does
+        run: cd demo && npm ci && npm run build
+
+      - name: Red team
+        env:
+          REQUIRE_DEMO_DIST: '1'
+          REQUIRE_LIB_DIST: '1'
+        run: >-
+          npx vitest run
+          test/redteam.test.ts
+          test/demo-dist-leak.test.ts
+          test/demo-vision-api.test.ts
+          test/server-hardening.test.ts
+          test/answer-space.test.ts
