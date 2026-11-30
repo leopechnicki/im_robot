@@ -1,5 +1,5 @@
 /**
- * The "Copy prompt" hand-off for coding agents (AUDIT O8): 0.9.1 APIs only.
+ * The "Copy prompt" hand-off for coding agents (AUDIT O8): released APIs only (all in 0.9.1 and later).
  * The version comes from the root package.json at build time.
  */
 

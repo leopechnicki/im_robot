@@ -1,5 +1,5 @@
 /**
- * #vision card (DESIGN 5.4): a real pool image + pipeline mode (unreleased).
+ * #vision card (DESIGN 5.4): a real pool image + pipeline mode (since 1.0.0).
  * Loaded lazily by main.ts when the section nears the viewport.
  *
  * The pool runs in the browser for this demo only: in production the pool and
