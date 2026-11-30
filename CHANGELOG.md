@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It shows the whole seed, nonce included, so a person can solve the challenge from the screen. Off by default:
   the nonce stays off screen as before (anti-OCR, see "Screenshot protection" in the README).
 
+### Changed
+
+- **Demo image challenges last 20 s instead of 60 s** (Lex's review, finding #5: with 60 s, a person with a ready
+  CyberChef recipe might finish). Measured on the live demo, whole loop (issue, 3 images, vision look, compute,
+  verify): claude-sonnet-5-5 p95 8.9 s, claude-opus-5-5 slowest 12.1 s. A person with a ready recipe needs about 24 s
+  at best. The window is configurable (`ttlMs`, or `IMROBOT_DEMO_VISION_TTL_MS` on the demo's function); numbers in
+  `docs/demo-refresh/IMAGE_POOL.md` section 6. The library's pipeline-mode default stays 60 s, and the README now
+  says how to choose `ttlMs`. The text duel keeps 20 s (re-checked the same way).
+
 ### Fixed
 
 - **Pipeline text is readable for every character.** `formatOperation` / `formatPipeline` / `formatPipelineNL`
@@ -23,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Demo duel: the human side can win** (Lex's review, finding #2). The screen showed only the 16-character visible
   seed, while the answer needs the nonce too. The duel widget now uses `full-seed`, so a human sees exactly what the
   agent reads, and a correct human answer counts as a point for the humans. Before, it counted for the agents.
+- **Demo image pool accepts "lightbulb"** as well as "light bulb". Two live agent runs read it as one word and failed.
 
 ## [1.1.0] - 2026-11-30
 

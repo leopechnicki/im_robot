@@ -9,7 +9,9 @@ import {
   createNodeHandler,
   createVisionApi,
   createVisionHandlerFromDisk,
+  DEMO_VISION_TTL_MS,
   throttleKey,
+  ttlFromEnv,
   type ApiResponse,
   type PoolEntry,
 } from '../demo/server/vision-api'
@@ -92,7 +94,7 @@ describe('demo vision api: what the client gets', () => {
       ].sort(),
     )
     expect(c.kind).toBe('live')
-    expect(c.expiresAt - c.issuedAt).toBe(60_000)
+    expect(c.expiresAt - c.issuedAt).toBe(DEMO_VISION_TTL_MS)
     expect(c.images).toHaveLength(3)
     for (const im of c.images) {
       expect(Object.keys(im).sort()).toEqual(['height', 'question', 'src', 'width'])
@@ -223,7 +225,7 @@ describe('demo vision api: verify', () => {
     expect(verify(api, challenge(other).c.token, 'x')).toEqual({ ok: false, reason: 'invalid' })
     expect(verify(api, flipAt(c.token, 30), 'x')).toEqual({ ok: false, reason: 'invalid' })
     expect(verify(api, 'garbage', 'x')).toEqual({ ok: false, reason: 'invalid' })
-    clock.advance(60_001)
+    clock.advance(DEMO_VISION_TTL_MS + 1)
     expect(verify(api, c.token, 'x')).toEqual({ ok: false, reason: 'expired' })
   })
 
@@ -472,5 +474,97 @@ describe('demo vision api: helpers and the deployed bundle', () => {
     const vercel = JSON.parse(readFileSync(resolve(repoRoot, 'vercel.json'), 'utf8'))
     expect(vercel.functions['api/vision.js'].includeFiles).toBe('demo/server/pool/**')
     expect(vercel.outputDirectory).toBe('demo/dist')
+  })
+})
+
+// Lex (1.1.0 review, finding #5): with 60 s, a person with a ready CyberChef
+// recipe might finish. 1.2.0 cuts the demo window to 20 s. Measured agent
+// loops (issue -> 3 images -> vision LOOK -> compute -> verify, live demo,
+// 2026-11-30): claude-sonnet-5-5 p95 8.9 s, claude-opus-5-5 slowest 12.1 s.
+describe('demo vision api: time window (Lex #5, since 1.2.0)', () => {
+  const SONNET_P95_MS = 8_900
+  const SLOWEST_AGENT_MS = 12_100
+
+  /** Fetch the images at issue time (like an agent), answer after `waitMs`. */
+  function solveAfter(waitMs: number, opts: Parameters<typeof setup>[0] = {}) {
+    const { api, clock } = setup(opts)
+    const { c } = challenge(api)
+    const entries = truth(api, c)
+    clock.advance(waitMs)
+    return verify(
+      api,
+      c.token,
+      solveImageChallenge(
+        c,
+        entries.map((e) => e.answer),
+      ),
+    )
+  }
+
+  it('the default window is 20 s', () => {
+    expect(DEMO_VISION_TTL_MS).toBe(20_000)
+  })
+
+  it('an agent at the measured p95, and at the slowest measured run, still verifies', () => {
+    expect(solveAfter(SONNET_P95_MS)).toMatchObject({ ok: true, elapsedMs: SONNET_P95_MS })
+    expect(solveAfter(SLOWEST_AGENT_MS)).toMatchObject({ ok: true, elapsedMs: SLOWEST_AGENT_MS })
+    // The last millisecond of the window still counts.
+    expect(solveAfter(DEMO_VISION_TTL_MS)).toMatchObject({ ok: true })
+  })
+
+  it('the right answer after the window fails, and so do the image links', () => {
+    expect(solveAfter(DEMO_VISION_TTL_MS + 1)).toEqual({ ok: false, reason: 'expired' })
+    const { api, clock } = setup()
+    const { c } = challenge(api)
+    clock.advance(DEMO_VISION_TTL_MS + 1)
+    const r = api.handle({ method: 'GET', op: 'image', t: tokenOf(c.images[0].src), ip: IP })
+    expect(r.status).toBe(410)
+  })
+
+  it('ttlMs overrides the default both ways', () => {
+    expect(solveAfter(45_000, { ttlMs: 60_000 })).toMatchObject({ ok: true })
+    expect(solveAfter(SONNET_P95_MS, { ttlMs: 5_000 })).toEqual({ ok: false, reason: 'expired' })
+  })
+
+  it('IMROBOT_DEMO_VISION_TTL_MS: whole ms from 5 s to 5 min, anything else warns and keeps 20 s', () => {
+    const warnings: string[] = []
+    const warn = (m: string) => warnings.push(m)
+    expect(ttlFromEnv(undefined, warn)).toBe(DEMO_VISION_TTL_MS)
+    expect(ttlFromEnv('', warn)).toBe(DEMO_VISION_TTL_MS)
+    expect(ttlFromEnv('30000', warn)).toBe(30_000)
+    expect(ttlFromEnv(' 5000 ', warn)).toBe(5_000)
+    expect(ttlFromEnv('300000', warn)).toBe(300_000)
+    expect(warnings).toEqual([])
+    for (const bad of ['4999', '300001', '20s', '2e4', '-1', '1.5', 'abc', '0x4e20']) {
+      expect(ttlFromEnv(bad, warn)).toBe(DEMO_VISION_TTL_MS)
+    }
+    expect(warnings).toHaveLength(8)
+    expect(warnings[0]).toContain('IMROBOT_DEMO_VISION_TTL_MS')
+  })
+
+  it('the deployed handler takes its window from the argument (the env var by default)', async () => {
+    const handler = createVisionHandlerFromDisk(poolDir, KEY_A, 7_000)
+    const out = { statusCode: 0, body: '' as string | Buffer }
+    await handler(
+      {
+        method: 'GET',
+        url: '/api/vision?op=challenge',
+        headers: { 'x-forwarded-for': '198.51.100.8' },
+      },
+      {
+        get statusCode() {
+          return out.statusCode
+        },
+        set statusCode(v: number) {
+          out.statusCode = v
+        },
+        setHeader: () => undefined,
+        end: (x?: string | Buffer) => {
+          out.body = x ?? ''
+        },
+      },
+    )
+    const c = JSON.parse(String(out.body))
+    expect(c.expiresAt - c.issuedAt).toBe(7_000)
   })
 })

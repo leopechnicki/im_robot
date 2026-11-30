@@ -903,6 +903,13 @@ Python agents can solve these with `imrobot.execute_pipeline(seed + ":" + normal
 
 **Several images per challenge (since 1.1.0).** `pipeline: { imagesPerChallenge: 3 }` (1-5, default 1) issues three different pool images per challenge. The public challenge carries them all in `images` (in answer order; the first one is also in `imageUrl`). The agent answers every image, normalises each answer, joins them with `|` (`3|robot|banana`) and runs the pipeline on `seed + ':' + joined`. `solveImageChallenge(pub, ['3', 'robot', 'banana'])` and `computeImageAnswer` accept the array; in Python, `execute_pipeline(seed + ":" + "|".join(answers), pipeline)`. One wrong image fails the challenge. `getChallenge()` returns null while the pool holds fewer images than that. On the demo's pool, a blind guesser that knows the answer distribution per question type passes 20.9% of one-image challenges, 3.7% with two images and 0.5% with three (10,000 issued challenges each, `test/image-multi.test.ts`).
 
+**Choosing `ttlMs`.** The library default stays 60 s, because it can't know how fast your agents are. 60 s may be long enough for a person with a ready tool, such as a CyberChef recipe, to finish. The demo uses 20 s since 1.2.0. That figure comes from measurements on the live demo (2026-11-30), timing the whole loop: issue, fetch 3 images, look with a vision model, compute, verify.
+- claude-sonnet-5-5: p95 8.9 s.
+- claude-opus-5-5: slowest run 12.1 s.
+- An agent that reads the 3 images one call at a time: about 14 s.
+
+A person with a ready recipe still has to read 3 pictures, copy the seed, type the answers and set 2-3 random operations in order: about 24 s at best. Pick a window above your own agents' slowest loop, measured with the model and network you actually serve, and below that human floor. The demo's server takes `IMROBOT_DEMO_VISION_TTL_MS` (see [docs/demo-refresh/IMAGE_POOL.md](docs/demo-refresh/IMAGE_POOL.md) section 6).
+
 The built-in prompt templates cover a wider answer space since 1.1.0 (12 objects, 11 colours, 12 scenes, 16 words; counts easy 1-4, medium 2-9, hard 3-12), and a generated pool uses all six types by default.
 
 Limits, stated plainly:

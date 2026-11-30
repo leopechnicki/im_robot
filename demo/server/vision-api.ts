@@ -24,7 +24,8 @@
  *   another and the page just issues a fresh one).
  * - "One verify per challenge" and the per-IP throttle live in the memory of
  *   one function instance. A second instance would allow one more verify of
- *   the same token within its 60 s life; the answer space (3 images, then
+ *   the same token within its life (20 s by default, see DEMO_VISION_TTL_MS);
+ *   the answer space (3 images, then
  *   sha256) is what makes guessing useless, the cap only stops retry loops.
  * - The pool and its ground truth are in the public repository (the demo is
  *   open source). Someone who downloads the repo can match pictures to answers.
@@ -77,7 +78,7 @@ export interface VisionApiOptions {
   secret?: string
   /** Images per challenge (default 3, never more than the smaller set). */
   imagesPerChallenge?: number
-  /** Challenge lifetime in ms (default 60 000). */
+  /** Challenge lifetime in ms (default {@link DEMO_VISION_TTL_MS}, 20 000). */
   ttlMs?: number
   /** Challenges one IP may take per minute (default 20). */
   issuePerMinute?: number
@@ -119,7 +120,24 @@ interface ImageClaims {
   expiresAt: number
 }
 
-const DEFAULT_TTL_MS = 60_000
+/**
+ * How long a demo image challenge lives: 20 s (60 s up to 1.1.x).
+ *
+ * Measured 2026-11-30 against the live demo, whole loop (issue, fetch 3 images,
+ * vision LOOK with `claude -p`, compute, verify): claude-sonnet-5-5 p95 8.9 s
+ * (n=20, slowest 9.1 s), claude-opus-5-5 slowest 12.1 s (n=10). An agent
+ * that reads the 3 images one call at a time (recorded pool reads) needs about
+ * 14.2 s at p95. A person with a ready CyberChef recipe still has to read 3
+ * pictures, copy the seed, type the answers and set 2-3 random ops with their
+ * arguments in the right order: about 24 s at best with no slip, 35-60 s in
+ * practice. 20 s is under that floor and over every agent run we measured.
+ * docs/demo-refresh/IMAGE_POOL.md section 6 has the numbers. Override with
+ * `ttlMs`, or `IMROBOT_DEMO_VISION_TTL_MS` on the deployed function.
+ */
+export const DEMO_VISION_TTL_MS = 20_000
+/** Bounds for IMROBOT_DEMO_VISION_TTL_MS: 5 s to 5 min. */
+const TTL_ENV_MIN_MS = 5_000
+const TTL_ENV_MAX_MS = 300_000
 const MAX_TRACKED = 50_000
 const WINDOW_MS = 60_000
 
@@ -177,7 +195,7 @@ class Throttle {
 
 export function createVisionApi(options: VisionApiOptions) {
   const now = options.now ?? Date.now
-  const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS
+  const ttlMs = options.ttlMs ?? DEMO_VISION_TTL_MS
   const keyed = !!options.secret && options.secret.length >= 16
   if (!keyed) {
     // Not fatal (one instance still works), but on several instances a challenge
@@ -481,15 +499,36 @@ export function createNodeHandler(api: VisionApi) {
   }
 }
 
+/**
+ * Challenge lifetime from `IMROBOT_DEMO_VISION_TTL_MS`: whole milliseconds,
+ * 5 000 to 300 000. Unset means the default; anything else is refused with a
+ * warning and the default is used, so a typo never opens or closes the window.
+ */
+export function ttlFromEnv(
+  raw: string | undefined,
+  warn: (message: string) => void = console.warn,
+): number {
+  if (raw === undefined || raw.trim() === '') return DEMO_VISION_TTL_MS
+  const ms = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN
+  if (Number.isSafeInteger(ms) && ms >= TTL_ENV_MIN_MS && ms <= TTL_ENV_MAX_MS) return ms
+  warn(
+    `imrobot demo: IMROBOT_DEMO_VISION_TTL_MS="${raw}" is not a whole number of ms from ` +
+      `${TTL_ENV_MIN_MS} to ${TTL_ENV_MAX_MS}; using ${DEMO_VISION_TTL_MS}.`,
+  )
+  return DEMO_VISION_TTL_MS
+}
+
 /** The deployed handler: pool and images from `poolDir` (demo/server/pool). */
 export function createVisionHandlerFromDisk(
   poolDir: string,
   secret = process.env.IMROBOT_DEMO_SECRET,
+  ttlMs = ttlFromEnv(process.env.IMROBOT_DEMO_VISION_TTL_MS),
 ) {
   const pool = JSON.parse(readFileSync(join(poolDir, 'pool.json'), 'utf8')) as PoolEntry[]
   const api = createVisionApi({
     pool,
     secret,
+    ttlMs,
     readImage: (file) => readFileSync(join(poolDir, file.replace(/^\/pool\//, ''))),
   })
   return createNodeHandler(api)
