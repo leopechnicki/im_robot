@@ -39,6 +39,7 @@ export {
   toPublicChallenge,
   solveImageChallenge,
 } from './image-challenge'
+export { joinVisualAnswers } from './image-pipeline'
 export type {
   ImageChallenge,
   ImageChallengeType,

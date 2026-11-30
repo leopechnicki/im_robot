@@ -2,8 +2,8 @@
 
 The `#vision` section of the demo serves 30 real AI-generated images. They are shipped data:
 
-- `demo/public/pool/<sha12>.webp`: the images, 512x512, 396 kB total (396 046 bytes), each one 40 kB or less.
-- `demo/src/image-pool.json`: what `demo/src/vision.ts` reads.
+- `demo/server/pool/<sha12>.webp`: the images, 512x512, 396 kB total (396 046 bytes), each one 40 kB or less.
+- `demo/server/pool/pool.json`: the manifest with the answers. Since 1.1.0 only the demo's server function (`api/vision.js`, source `demo/server/vision-api.ts`) reads it; the browser bundle never contains it. Before 1.1.0 it sat in `demo/src/` and was bundled, which is how Lex read every answer out of the page.
 - `docs/demo-refresh/image-pool-provenance.json`: the record of how each image was made and checked (prompt, seed, sha256, both blind reads).
 
 `test/demo-image-pool.test.ts` locks the rules below.

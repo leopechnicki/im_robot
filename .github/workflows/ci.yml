@@ -34,6 +34,29 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  demo:
+    name: Demo build + answer-leak check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Server bundle is current
+        run: node scripts/build-demo-api.mjs --check
+      - name: Build the demo the way Vercel does
+        run: cd demo && npm ci && npm run build
+      - name: No image-pool data in the built demo; server contract
+        run: npx vitest run test/demo-dist-leak.test.ts test/demo-vision-api.test.ts
+        env:
+          REQUIRE_DEMO_DIST: '1'
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest

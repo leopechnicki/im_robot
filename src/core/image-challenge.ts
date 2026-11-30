@@ -616,11 +616,14 @@ export function toPublicChallenge(challenge: ImageChallenge): PublicImageChallen
  * ```typescript
  * const seen = await myVisionModel(challenge.imageUrl, challenge.question) // "3"
  * const answer = solveImageChallenge(challenge, seen) // e.g. "3fa92c1d"
+ *
+ * // Several images: one answer per image, in order (joined with '|')
+ * const multi = solveImageChallenge(challenge, ['3', 'robot', 'banana'])
  * ```
  */
 export function solveImageChallenge(
   challenge: Pick<PublicImageChallenge, 'seed' | 'pipeline'>,
-  visualAnswer: string,
+  visualAnswer: string | readonly string[],
 ): string {
   if (typeof challenge?.seed !== 'string' || !Array.isArray(challenge.pipeline)) {
     throw new Error(

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   ImageChallengePool,
@@ -10,8 +10,8 @@ import {
 } from '../src/core/image-challenge'
 
 // ---------------------------------------------------------------------------
-// The demo's #vision pool (demo/src/image-pool.json + demo/public/pool/*.webp)
-// is shipped data. Lock what the page promises about it: every image is there,
+// The demo's #vision pool (demo/server/pool/pool.json + *.webp, server side
+// only since 1.1.0) is shipped data. Lock what the page promises about it: every image is there,
 // named by its own hash, carries no metadata (the prompt = the answer), loads
 // into the real pool, and the recorded agent answer the demo replays verifies.
 // ---------------------------------------------------------------------------
@@ -29,10 +29,8 @@ interface Entry {
 }
 
 const repoRoot = resolve(__dirname, '..')
-const poolDir = resolve(repoRoot, 'demo/public/pool')
-const manifest = JSON.parse(
-  readFileSync(resolve(repoRoot, 'demo/src/image-pool.json'), 'utf-8'),
-) as Entry[]
+const poolDir = resolve(repoRoot, 'demo/server/pool')
+const manifest = JSON.parse(readFileSync(resolve(poolDir, 'pool.json'), 'utf-8')) as Entry[]
 /** file -> generation prompt (docs/demo-refresh/image-pool-provenance.json). */
 const provenance = new Map(
   (
@@ -74,6 +72,11 @@ const pool = () =>
   })
 
 describe('demo image pool', () => {
+  it('lives on the server only: nothing under demo/public or demo/src', () => {
+    expect(existsSync(resolve(repoRoot, 'demo/public/pool'))).toBe(false)
+    expect(existsSync(resolve(repoRoot, 'demo/src/image-pool.json'))).toBe(false)
+  })
+
   it('ships enough images of each open type, and the folder holds exactly the manifest', () => {
     if (manifest.length === 0) return // section is cut at build time
     expect(manifest.length).toBeGreaterThanOrEqual(12)

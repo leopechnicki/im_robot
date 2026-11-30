@@ -52,6 +52,8 @@ pip install "imrobot[fastapi]"     # + FastAPI middleware
 
 ## Quick start
 
+> **Verification belongs on the server.** The widgets below solve and display challenges; whatever runs in the browser can be read and replayed by whoever controls the browser. Issue challenges and check answers with `imrobot/server` (or your own backend), send the client only the public challenge, and never ship answers, answer pools or a `verify` call that runs in the page. The 1.0.0 demo got this wrong for its image challenge (the pool was in the bundle, and an outside review read every answer off the page); since 1.1.0 the demo issues and checks image challenges in a server function.
+
 ### React
 
 ```tsx
@@ -661,7 +663,7 @@ exactly `getTheme('light' | 'dark')`.
 
 ## Server verification
 
-For production deployments, use the server SDK (`imrobot/server`) instead of client-side-only verification. The server SDK uses HMAC-SHA256 to sign challenges, providing tamper-proof, stateless, replay-resistant verification with zero database overhead.
+For production deployments, use the server SDK (`imrobot/server`). Client-side-only verification is not verification: the browser holds everything it needs to fake the result. The server SDK uses HMAC-SHA256 to sign challenges, providing tamper-proof, stateless, replay-resistant verification with zero database overhead.
 
 ```ts
 import { createVerifier } from 'imrobot/server'
@@ -891,6 +893,8 @@ Python agents can solve these with `imrobot.execute_pipeline(seed + ":" + normal
 
 Limits, stated plainly:
 
+- **The pool, its answers and `verifyAnswer` stay on the server.** Send the client `toPublicChallenge(c)` and nothing else. Serve images from URLs that say nothing about the answer: no answer or prompt in the file name, path or metadata, and ideally a new opaque URL per issue. The demo's server (`demo/server/vision-api.ts`) is a worked example: sealed per-issue image links that work once, one answer per challenge, a per-IP throttle.
+- **Keep the pool private.** If your images and their labels are public (an open repository, a CDN listing), anyone can match a picture to its answer without looking at it. The demo's pool is public because the demo is open source; it demonstrates the flow and is not a pool to copy.
 - **Strength comes from the picture, not the 8 characters.** A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That's why `maxAttempts` defaults to 1. Prefer open-vocabulary types such as `text_recognition` and `odd_one_out`.
 - **Issued instances live in this process's memory.** On several instances or serverless, route verification back to the process that issued (sticky sessions).
 - **Rate-limit issuing.** Above `maxIssued`, the oldest live instances are evicted, so a flood of requests could push out real users' challenges.

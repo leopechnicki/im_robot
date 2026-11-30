@@ -1,5 +1,11 @@
 {
   "buildCommand": "cd demo && npm install && npm run build",
   "outputDirectory": "demo/dist",
-  "framework": null
+  "framework": null,
+  "functions": {
+    "api/vision.js": {
+      "includeFiles": "demo/server/pool/**",
+      "maxDuration": 10
+    }
+  }
 }

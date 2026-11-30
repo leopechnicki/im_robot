@@ -67,8 +67,9 @@ if (vision && 'IntersectionObserver' in window) {
     (list) => {
       if (!list.some((e) => e.isIntersecting)) return
       near.disconnect()
-      Promise.all([import('./vision'), import('./image-pool.json')])
-        .then(([mod, manifest]) => mod.startVision(vision, manifest.default))
+      // The pool lives on the server (api/vision.js); the bundle never carries it.
+      import('./vision')
+        .then((mod) => mod.startVision(vision))
         .catch(() => import('./vision').then((m) => m.showOffline(vision)).catch(() => undefined))
     },
     { rootMargin: '600px 0px' },

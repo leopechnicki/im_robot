@@ -102,6 +102,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "build:demo-api": "node scripts/build-demo-api.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

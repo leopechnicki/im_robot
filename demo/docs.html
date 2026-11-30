@@ -1224,8 +1224,14 @@ pool.verifyAnswer(pub.id, answer)</code></pre>
 
 <p>Python agents solve these with <code>imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)</code>. Normalisation: trim, lower-case, single spaces, and a number word that is the whole answer becomes digits. Shared test vectors keep both languages in step.</p>
 
+<div class="callout callout-warn">
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+  <p><strong>Verification belongs on the server.</strong> The pool, its answers and <code>verifyAnswer</code> never go to the browser: send only <code>toPublicChallenge(c)</code>, with image URLs that say nothing about the answer. Up to 1.0.0 this site's own demo bundled its pool, and an outside review read every answer off the page. Since 1.1.0 the demo issues and checks image challenges in a server function, with one-time image links and one answer per challenge.</p>
+</div>
+
 <h3>Limits, stated plainly</h3>
 <ul>
+  <li><strong>Keep the pool private.</strong> If your images and labels are public (an open repository, a CDN listing), anyone can match a picture to its answer without looking at it. This demo's pool is public because the demo is open source; it shows the flow and is not a pool to copy.</li>
   <li><strong>Strength comes from the picture, not the 8 characters.</strong> A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That is why <code>maxAttempts</code> defaults to 1. Prefer open-vocabulary types such as <code>text_recognition</code> and <code>odd_one_out</code>.</li>
   <li><strong>Issued instances live in this process's memory.</strong> On several instances or serverless, route verification back to the process that issued (sticky sessions).</li>
   <li><strong>Rate-limit issuing.</strong> Above <code>maxIssued</code>, the oldest live instances are evicted, so a flood of requests could push out real users' challenges.</li>
