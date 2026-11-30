@@ -106,7 +106,7 @@ describe('demo image pool', () => {
       }
       const prompt = provenance.get(e.file)!.toLowerCase()
       expect(prompt.length).toBeGreaterThan(12)
-      for (let k = 0; k + 12 <= prompt.length; k += 6) {
+      for (let k = 0; k + 12 <= prompt.length; k++) {
         expect(bytes).not.toContain(prompt.slice(k, k + 12))
       }
     },
