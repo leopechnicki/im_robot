@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`RateLimiter` frees a slot at exactly `resetAt`.** A request made at `T0` now ages out at `T0 + windowMs`,
   the time `getStatus().resetAt` reports and the middlewares send as `Retry-After` / `X-RateLimit-Reset`.
   Before, it was still counted at that instant, so a client that retried exactly on time got one more 429.
-  This matches the Python SDK, whose window end is also exclusive.
+  The window end is now exclusive, like the Python SDK's (fixed-window) limiter.
 
 ## [1.1.0] - 2026-11-30
 

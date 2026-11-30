@@ -2,7 +2,7 @@
  * In-memory **sliding-window** rate limiter for request throttling.
  *
  * Each key stores the timestamps of recent requests. On every check, requests
- * older than `now - windowMs` are evicted, then the remaining count is compared
+ * at or before `now - windowMs` are evicted, then the remaining count is compared
  * against `maxRequests`. Unlike a fixed-window counter, this prevents the
  * end-of-window + start-of-window 2× burst that fixed-window limiters allow.
  *
@@ -88,7 +88,7 @@ export class RateLimiter {
   }
 
   /**
-   * Drop timestamps older than `now - windowMs` from the head of the array.
+   * Drop timestamps at or before `now - windowMs` from the head of the array.
    * Mutates and returns the same array. The store always keeps the array
    * in chronological order (push appends to the tail), so we only need to
    * scan from the front.
