@@ -291,7 +291,7 @@ export async function startVision(section: HTMLElement, manifest: unknown): Prom
     if (ok) {
       say(
         'success',
-        `Agent: ${escapeHtml(seen)} → <code>${escapeHtml(out)}</code> in <strong class="num">${fmtMs(ms)}</strong>.`,
+        `Agent: ${escapeHtml(seen)} → <code>${escapeHtml(out)}</code>, pipeline in <strong class="num">${fmtMs(ms)}</strong>.`,
       )
     } else {
       const last = chips[chips.length - 1]

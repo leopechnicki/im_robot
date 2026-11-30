@@ -10,7 +10,7 @@ The `#vision` section of the demo serves 30 real AI-generated images. They are s
 
 ## 1. Generation
 
-- The model is FLUX.1-schnell on a local ComfyUI (4 steps, 768x768).
+- The model is FLUX.1-schnell on a local ComfyUI (4 steps, 768x768). FLUX.1-schnell is Apache-2.0, and the images are our own generations.
 - It ran through a local ComfyUI generation script (not in this repo) with no hosted fallback, so no hosted service saw a prompt.
 - There are 32 candidates with 3 seeds each (20261129-20261131), so 96 images. The median render was 8.5 s.
   - **object_count** (10 candidates): "Exactly N <things>, clearly separated", N from 2 to 7.

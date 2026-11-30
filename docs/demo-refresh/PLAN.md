@@ -236,3 +236,15 @@ Built from DESIGN.md. Content scope from Nova's MUST list:
 - Demo: Vercel "promote" the previous production deployment (instant), or revert the merge commit on
   main and let Vercel redeploy.
 - Pool: assets live only in demo/public; reverting the merge removes them.
+
+## As built (differences from this plan)
+
+- `maxAttempts` (row L2): the opt-in for the default mode was built, then removed at review. A cap on a
+  shared pool entry lets any client retire that entry for everyone. `maxAttempts`, `ttlMs` and
+  `maxIssued` exist only in pipeline mode and throw without it. L2 stays open for the default mode; the
+  README says so and points to pipeline mode.
+- A5 / pool manifest: `demo/src/image-pool.json` holds no prompt and no seed. Each file is named by
+  its own sha256 (first 12 hex characters). Prompt, seed, sha256 and both blind reads are in
+  `docs/demo-refresh/image-pool-provenance.json`. See `IMAGE_POOL.md`.
+- Vector fixture names are plural: `test/fixtures/image-pipeline-vectors.json` and
+  `python/tests/test_image_pipeline_vectors.py`.

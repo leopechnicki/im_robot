@@ -628,7 +628,7 @@ Every operation has 3–4 distinct phrasings that are randomly selected on each 
 | `onVerified` | `(token) => void`                 | —              | Callback on successful verification                              |
 | `onError`    | `(error) => void`                 | —              | Callback on failed verification                                  |
 
-### Theming (CSS custom properties)
+### Theming (CSS custom properties, unreleased)
 
 The widget styles read these custom properties. Set them on the widget element or any
 ancestor (they inherit into the web component's shadow root). With none set, the colours are
@@ -858,7 +858,7 @@ Six challenge types are supported: `object_count`, `spatial_reasoning`, `color_i
 
 > **Warning:** The `openai` and `stability` providers are not yet implemented and will throw at runtime. Use `custom` or `static` providers instead. (Direct integration with these SaaS APIs is planned for a future release.)
 
-Static entries are validated by `initialize()`: an empty `imageUrl`, `question` or answer, or an unknown `type`, throws `ImageChallengePool: static image <i>: <reason>`. An empty submission never verifies. Generated providers accept `retries` (default 0) and a `validate(challenge)` hook, which can reject an image (for example, when your vision model can't answer the question). Counts are in `pool.stats`.
+Unreleased: static entries are validated by `initialize()`: an empty `imageUrl`, `question` or answer, or an unknown `type`, throws `ImageChallengePool: static image <i>: <reason>`. An empty submission never verifies. Generated providers accept `retries` (default 0) and a `validate(challenge)` hook, which can reject an image (for example, when your vision model can't answer the question). Counts are in `pool.stats`. In this default mode a pool entry can be answered any number of times until it rotates out; for one-shot challenges that expire, use pipeline mode below.
 
 ### Vision + pipeline mode (unreleased)
 
