@@ -36,6 +36,7 @@ export type { AdaptiveConfig, AttemptRecord, AgentProfile, RiskAssessment } from
 export {
   ImageChallengePool,
   IMAGE_CHALLENGE_TEMPLATES,
+  MAX_ANSWER_COMBINATIONS,
   toPublicChallenge,
   solveImageChallenge,
 } from './image-challenge'

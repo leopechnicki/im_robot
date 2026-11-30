@@ -30,7 +30,9 @@ the built-in endpoints, sees a different result. Read "Changed" before upgrading
 - **One attempt per challenge** (`singleUse`, default `true`; Python `single_use=True`). The verifier spends a
   challenge on its first answer, right or wrong; a second try returns `reason: 'replay'`. Only after the HMAC,
   expiry and timing checks pass, so forged or too-fast requests spend nothing. Spent ids live in the process until
-  the challenge expires, or in your `replayGuard` when one is set. `singleUse: false` restores 1.0.
+  the challenge expires, or in your `replayGuard` when one is set: the guard's `markUsed` is then called on wrong
+  answers too (1.0 called it only on right ones), which matters if your guard has side effects.
+  `singleUse: false` restores 1.0.
 - **Rate limit on by default** for the endpoints imrobot serves: `createAgentRouter`, the Next.js middleware's
   challenge/verify routes, and the Python `create_imrobot_router` (`DEFAULT_RATE_LIMIT`: 30 requests per 60 s per
   IP; over it, 429 with `Retry-After`). `rateLimit: false` / `rate_limit=False` turns it off. `requireAgent` is
@@ -45,7 +47,8 @@ the built-in endpoints, sees a different result. Read "Changed" before upgrading
 - `ImageChallengePool` **multi-image mode**: `pipeline: { imagesPerChallenge: 2-5 }`. The public challenge lists
   every image in `images`; the answer is the pipeline run on all answers joined with `|`; one wrong image fails it.
   `solveImageChallenge` / `computeImageAnswer` accept an array, `joinVisualAnswers` and `IMAGE_MULTI_INPUT_FORMAT`
-  are exported. On the demo pool the best blind guess drops from 20.9% (one image) to 0.5% (three images).
+  are exported. A pool whose accepted answers would allow more than `MAX_ANSWER_COMBINATIONS` (4096)
+  combinations per challenge is refused at `initialize()`. On the demo pool the best blind guess drops from 20.9% (one image) to 0.5% (three images).
   Cross-language vectors gain `multiVectors`.
 - `DEFAULT_RATE_LIMIT` export (`imrobot/server`, Python `imrobot.fastapi`); `rate_limit` and `single_use` options on
   the FastAPI router.

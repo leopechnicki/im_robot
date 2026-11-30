@@ -7,6 +7,7 @@ import {
   IMAGE_CHALLENGE_TEMPLATES,
   toPublicChallenge,
   solveImageChallenge,
+  MAX_ANSWER_COMBINATIONS,
   type ImageChallengePoolConfig,
 } from '../src/core/image-challenge'
 import { IMAGE_MULTI_INPUT_FORMAT, joinVisualAnswers } from '../src/core/image-pipeline'
@@ -180,6 +181,23 @@ describe('multi-image pipeline mode', () => {
     expect(
       () => new ImageChallengePool({ provider, pipeline: { imagesPerChallenge: 1.5 } }),
     ).toThrow('imagesPerChallenge')
+  })
+
+  it('refuses a pool whose accepted answers exceed MAX_ANSWER_COMBINATIONS per challenge', async () => {
+    const wide = (k: number): StaticImage => ({
+      type: 'odd_one_out',
+      imageUrl: `/w${k}.webp`,
+      question: 'Which does not belong?',
+      answer: `a${k}`,
+      acceptableAnswers: Array.from({ length: 11 }, (_, j) => `a${k}-${j}`),
+    })
+    const images = [0, 1, 2, 3].map(wide) // 12 options each: 12^4 = 20736 > 4096
+    expect(MAX_ANSWER_COMBINATIONS).toBe(4096)
+    await expect(makePool(images, 4)).rejects.toThrow('accepted-answer combinations')
+    // 12^3 = 1728 is fine
+    const ok = await makePool(images, 3)
+    expect(ok.getChallenge()!.images).toHaveLength(3)
+    ok.destroy()
   })
 
   it('a single-image pool is unchanged: no images array, single-answer format', async () => {

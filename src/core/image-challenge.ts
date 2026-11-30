@@ -356,6 +356,29 @@ export interface ImagePipelineOptions {
 /** Largest `imagesPerChallenge`. */
 const MAX_IMAGES_PER_CHALLENGE = 5
 
+/**
+ * Most accepted-answer combinations one multi-image instance may have (the
+ * product of each image's accepted answers). Every combination runs the
+ * pipeline at issue time and is kept until the instance is answered.
+ */
+export const MAX_ANSWER_COMBINATIONS = 4096
+
+function optionCount(c: { answer: string; acceptableAnswers?: readonly string[] }): number {
+  return unique([c.answer, ...(c.acceptableAnswers ?? [])].map(normaliseVisualAnswer)).length
+}
+
+/** Worst case over any `n` distinct entries: the product of the `n` largest option counts. */
+function worstCombinations(
+  entries: ReadonlyArray<{ answer: string; acceptableAnswers?: readonly string[] }>,
+  n: number,
+): number {
+  return entries
+    .map(optionCount)
+    .sort((a, b) => b - a)
+    .slice(0, n)
+    .reduce((p, x) => p * x, 1)
+}
+
 /** Default lifetime of an issued pipeline-mode instance. */
 const DEFAULT_IMAGE_TTL_MS = 60_000
 const DEFAULT_MAX_ISSUED = 10_000
@@ -853,6 +876,14 @@ export class ImageChallengePool {
     if (this.config.provider.type === 'static') {
       const images = this.config.provider.images
       images.forEach((img, i) => validateStaticImage(img, i, this.pipelineMode !== undefined))
+      const n = this.pipelineMode?.imagesPerChallenge ?? 1
+      if (n > 1 && worstCombinations(images, n) > MAX_ANSWER_COMBINATIONS) {
+        throw new Error(
+          `ImageChallengePool: with imagesPerChallenge ${n}, these entries allow more than ` +
+            `${MAX_ANSWER_COMBINATIONS} accepted-answer combinations per challenge; ` +
+            'trim acceptableAnswers or use fewer images per challenge',
+        )
+      }
       this.pool = images.map((img) => ({
         id: newId(),
         type: img.type,
@@ -1001,6 +1032,13 @@ export class ImageChallengePool {
       unique([b.answer, ...(b.acceptableAnswers ?? [])].map(normaliseVisualAnswer)),
     )
     const multi = bases.length > 1
+    // Generated pools are not checked up front; refuse rather than hash 100k combinations.
+    if (options.reduce((p, o) => p * o.length, 1) > MAX_ANSWER_COMBINATIONS) {
+      throw new Error(
+        `ImageChallengePool: more than ${MAX_ANSWER_COMBINATIONS} accepted-answer combinations ` +
+          'for one challenge; trim acceptableAnswers or use fewer images per challenge',
+      )
+    }
     // Every combination of acceptable answers (canonical combination first).
     let combos: string[][] = [[]]
     for (const opts of options) combos = combos.flatMap((c) => opts.map((o) => [...c, o]))

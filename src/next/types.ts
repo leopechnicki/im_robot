@@ -53,7 +53,9 @@ export interface NextMiddlewareConfig {
    * handles. When not set (since 1.1.0), `{ windowMs: 60000, maxRequests: 30 }`
    * covers the challenge and verify endpoints only. `false` turns it off.
    * In memory, per instance. The IP is `req.ip`, else the first
-   * `x-forwarded-for` entry (set by the platform on Vercel).
+   * `x-forwarded-for` entry. Vercel sets that header itself; behind a proxy
+   * that passes a client-sent `x-forwarded-for` through, a client can rotate
+   * it and dodge the limit, so put a limiter at that proxy instead.
    * @default { windowMs: 60000, maxRequests: 30 } on the imrobot endpoints
    */
   rateLimit?:
