@@ -99,6 +99,7 @@ jobs:
       - name: Refuse to publish a banned provider (rule 11)
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pack"
           npm pack --pack-destination "$RUNNER_TEMP/pack"
           python3 scripts/banned_provider_check.py "$RUNNER_TEMP"/pack/imrobot-*.tgz
 

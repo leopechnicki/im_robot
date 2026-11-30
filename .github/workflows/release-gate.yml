@@ -194,6 +194,7 @@ jobs:
           set -euo pipefail
           npm ci
           npm run build
+          mkdir -p "$RUNNER_TEMP/npm"
           npm pack --pack-destination "$RUNNER_TEMP/npm"
           python3 scripts/banned_provider_check.py "$RUNNER_TEMP"/npm/imrobot-*.tgz
       - name: Python wheel + sdist
