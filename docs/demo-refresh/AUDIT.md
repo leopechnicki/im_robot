@@ -1,9 +1,8 @@
 # Demo audit -- imrobot.vercel.app vs 0.9.1 (2026-11-29)
 
 Captured in Chrome (Playwright, `channel=chrome`) at 1440x900 and 390x844, dark and light
-(`prefers-color-scheme`). Screenshots and raw metrics: leo-agents `crew/data/tmp/imrobot_audit/`
-(`audit.json`, `*_first.png`, `*_full.png`, `*_imgdemo.png`, `comp_*.png`). Run job:
-`crew_dev_imrobot_demo_refresh_20261127` (Leo TG 19903).
+(`prefers-color-scheme`). Screenshots and raw metrics (`audit.json`, `*_first.png`, `*_full.png`,
+`*_imgdemo.png`, `comp_*.png`) are kept outside this repo.
 
 ## What works
 

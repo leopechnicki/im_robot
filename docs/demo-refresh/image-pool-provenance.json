@@ -1,6 +1,6 @@
 {
   "generated": "2026-11-29/30",
-  "pipeline": "crew/data/tmp/imrobot_pool (leo-agents)",
+  "pipeline": "local ComfyUI generation script, not in this repo",
   "images": [
     {
       "file": "/pool/dee07657d1bb.webp",
@@ -201,24 +201,24 @@
       }
     },
     {
-      "file": "/pool/2387018918e7.webp",
-      "sha256": "2387018918e77ae24d07dd6cc194cc00551e83333617f7364fc049ea27a6a08e",
-      "bytes": 5330,
+      "file": "/pool/dab88b3a3c9f.webp",
+      "sha256": "dab88b3a3c9fca0ae18a575fb2ff68862699f00ce3954c4f22f1b71806642d81",
+      "bytes": 6634,
       "type": "odd_one_out",
       "generator": "FLUX.1-schnell (local ComfyUI)",
-      "seed": 20261129,
+      "seed": 20261130,
       "width_generated": 768,
       "prompt": "A neat straight row of five objects on a table: four green apples and one banana among them, all the same size and clearly separated, studio product photo, soft even daylight, plain light grey seamless background, sharp focus, high detail, no text, no watermark",
       "blind_reads": {
         "A": {
           "model": "claude-sonnet-5-5",
           "answer": "Banana",
-          "seconds": 3.9
+          "seconds": 4.3
         },
         "B": {
           "model": "claude-opus-5-5",
           "answer": "banana",
-          "seconds": 5.5
+          "seconds": 5.0
         }
       }
     },

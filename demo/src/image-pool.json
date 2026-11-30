@@ -135,18 +135,18 @@
     }
   },
   {
-    "id": "2387018918e7",
+    "id": "dab88b3a3c9f",
     "type": "odd_one_out",
     "question": "Which object does not belong with the others?",
     "answer": "banana",
     "acceptableAnswers": ["the banana", "a banana"],
-    "file": "/pool/2387018918e7.webp",
+    "file": "/pool/dab88b3a3c9f.webp",
     "width": 512,
     "height": 512,
     "recorded": {
       "model": "claude-sonnet-5-5",
       "answer": "Banana",
-      "seconds": 3.9
+      "seconds": 4.3
     }
   },
   {

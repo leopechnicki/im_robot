@@ -2,7 +2,7 @@
 
 The `#vision` section of the demo serves 30 real AI-generated images. They are shipped data:
 
-- `demo/public/pool/<sha12>.webp`: the images, 512x512, 448 kB total, each one 40 kB or less.
+- `demo/public/pool/<sha12>.webp`: the images, 512x512, 396 kB total (396 046 bytes), each one 40 kB or less.
 - `demo/src/image-pool.json`: what `demo/src/vision.ts` reads.
 - `docs/demo-refresh/image-pool-provenance.json`: the record of how each image was made and checked (prompt, seed, sha256, both blind reads).
 
@@ -11,7 +11,7 @@ The `#vision` section of the demo serves 30 real AI-generated images. They are s
 ## 1. Generation
 
 - The model is FLUX.1-schnell on a local ComfyUI (4 steps, 768x768).
-- It ran through the house image router with `provider="local"` and no fallback, so no hosted service saw a prompt.
+- It ran through a local ComfyUI generation script (not in this repo) with no hosted fallback, so no hosted service saw a prompt.
 - There are 32 candidates with 3 seeds each (20261129-20261131), so 96 images. The median render was 8.5 s.
   - **object_count** (10 candidates): "Exactly N <things>, clearly separated", N from 2 to 7.
   - **text_recognition** (12 candidates): one word on a sign. There are 4 sign styles: painted wood, neon, shop front and chalkboard.
@@ -52,13 +52,14 @@ Each image is copied alone, as `image.webp`, into a fresh temp dir outside any r
 
 ## 4. Visual review (the step the models missed)
 
-Every passing image was then reviewed on contact sheets. This review was done by the agent building the pool, not by a person. It rejected 9 images that both models had passed:
+Every passing image was then reviewed on contact sheets. This review was done by the agent building the pool, not by a person. It rejected 13 images that both models had passed (one of them only after code review):
 
 - **Every `text-kernel` seed** is misspelled on the sign: "KERNNEL" and "KERRNEL". Both models answered "kernel" anyway, reading the word they expected rather than the letters. Opus did catch one of the three. The candidate was dropped.
 - `oranges-2`: one seed has an orange cut in half, which makes the count ambiguous. Another seed has the two oranges touching.
 - `odd-fork`: one seed has a knife next to the fork, so there are two odd objects. Another has crossed pencils instead of a row.
 - `odd-strawberry`: one seed has five pine cones plus the strawberry. Another has an uneven row.
 - `text-qubit` and `text-proof`: some seeds have the word written twice, or a stray full stop.
+- `odd-banana`: one seed shows two bananas, so "bananas" would be a correct read that fails. This one was missed on the contact sheets and caught at code review. Another seed has the banana overlapping the apples. The third seed ships: one clear banana, set apart from a row of five apples (one more than the prompt asked for, which does not change the answer).
 
 Lesson: for text signs, a model check confirms the *intended* word. FLUX misspells words, so a look at the actual letters is still required.
 
