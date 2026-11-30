@@ -74,7 +74,6 @@ the built-in endpoints, sees a different result. Read "Changed" before upgrading
 
 ### Added
 
-
 - `ImageChallengePool` **multi-image mode**: `pipeline: { imagesPerChallenge: 2-5 }`. The public challenge lists
   every image in `images`; the answer is the pipeline run on all answers joined with `|`; one wrong image fails it.
   `solveImageChallenge` / `computeImageAnswer` accept an array, `joinVisualAnswers` and `IMAGE_MULTI_INPUT_FORMAT`
@@ -117,7 +116,6 @@ step. The Python package gets the version bump only.
   Only invalid configs are affected: in 0.9.1 such an entry made `verifyAnswer(id, '')` return true (see "Fixed").
 
 ### Added
-
 
 - `ImageChallengePool` **vision + pipeline mode** (`pipeline: true | { difficulty }`, default off). `getChallenge()` issues
   a fresh instance: crypto id and seed, a pipeline of injective operations (`reverse`, `caesar`, `rot13`, `atbash`,
@@ -198,7 +196,6 @@ credentials, and it was published to both registries later, on 2026-11-24. 0.9.0
 everything listed under 0.8.0 below.
 
 ### Added
-
 
 - Web Bot Auth, first class (draft-ietf-webbotauth-httpsig-protocol-01):
   - `Signature-Agent` discovery (Dictionary form plus the legacy string form).
@@ -293,7 +290,6 @@ everything listed under 0.8.0 below.
 
 ### Added
 
-
 - Python SDK set up for PyPI (`pip install imrobot`); the upload did not go through, so the first PyPI release is 0.9.0. The JS and Python SDKs now release in lockstep under one version (`package.json`, `python/pyproject.toml` and `python/src/imrobot/_version.py`); a test fails on drift.
 - `scripts/release-plan.mjs`: the release decision as a pure, unit-tested function (`test/release-plan.test.ts`), plus `notes`, `bump` and `verify` commands used by the workflows.
 - npm and PyPI publish runs now poll the registry after publishing and fail unless the new version is actually served.
@@ -325,7 +321,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 
 ### Added
 
-
 - Hono adapter (`imrobot/hono`) — `createHonoAgentRouter()` + `requireAgentHono()` for Bun, Cloudflare Workers, and Deno. Shares the same `ImRobotVerifier` and `ProofTokenIssuer` as the Express middleware, so JWTs verify identically across both runtimes. (#123)
 - Python SDK source (`python/`) — companion package for LangChain / CrewAI / AutoGPT agents and FastAPI / Starlette servers. Byte-identical wire format with the JS SDK (interop tests pin FNV-1a, HMAC-SHA256, and base64url reference outputs). Python 3.9–3.13 supported. The PyPI publish workflow was added here, but the package first reached PyPI in 0.9.0. (#125)
 - `imrobot test-agent <url>` CLI command — probes any URL for imrobot support by checking `.well-known/imrobot.json`, `data-imrobot-challenge` DOM attributes, and `<script>`/`<meta>` markers. Useful in CI scripts. Exit codes: `0` = accepts agents, `1` = no signals, `2` = network/usage error. (#122)
@@ -356,7 +351,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 
 ### Added
 
-
 - Documented 2026-11-24, shipped in this release but missing from the notes:
   - Web Bot Auth verifier (`WebBotAuthVerifier`, `verifyWebBotAuthSignature` in `imrobot/server`): RFC 9421 HTTP Message Signatures with Ed25519 keys from a key directory, usable as an Express middleware mode. (#87)
   - MCP server (`imrobot/mcp`): `generate-challenge`, `solve-challenge`, `verify-answer`, `create-token`, `get-discovery-document` tools. (#93)
@@ -384,7 +378,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 ## [0.6.0] - 2026-04-17
 
 ### Added
-
 
 - `ChallengeReplayGuard` class for in-memory challenge replay protection with automatic expiry cleanup
 - `ChallengeAnalytics` class for server-side verification metrics tracking
@@ -416,7 +409,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 ## [0.5.0] - 2026-03-21
 
 ### Added
-
 
 - Adaptive difficulty engine (`AdaptiveDifficulty`) that auto-adjusts challenge difficulty per agent based on behavioral patterns (failure rate, timing, rapid attempts)
 - Risk scoring with 4 weighted factors and levels: low, medium, high, critical
@@ -454,7 +446,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 
 ### Added
 
-
 - 5 new crypto pipeline operations: `sha256_hash`, `byte_xor`, `hash_chain`, `nibble_swap`, `bit_rotate` (23 total)
 - JWT-like Proof-of-Agent tokens with HMAC-SHA256 signing (`ProofTokenIssuer`, `createTokenIssuer`)
 - Framework-agnostic `requireAgent()` middleware with per-IP rate limiting
@@ -478,7 +469,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 
 ### Added
 
-
 - `format:check` step in CI pipeline to catch formatting drift before merge
 - npm package metadata: `repository`, `homepage`, `bugs`, and `author` fields
 - Animated cyberpunk hero section with AI-generated visuals for demo site
@@ -493,7 +483,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 ## [0.3.0] - 2026-03-13
 
 ### Added
-
 
 - HMAC-SHA256 server SDK (`imrobot/server`) for tamper-proof, stateless challenge verification
 - 6 new challenge operations: caesar, xor_encode, count_chars, slice_alternate, fnv1a_hash, length
@@ -518,7 +507,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 
 ### Added
 
-
 - Screenshot protection with blur-by-default and JavaScript shield
 
 ### Fixed
@@ -533,7 +521,6 @@ Correction (2026-11-24): this entry used to say "republish of 0.7.1, no source c
 ## [0.1.0] - 2026-02-26
 
 ### Added
-
 
 - Core challenge generation, solving, and verification engine
 - 12 string operations: reverse, base64_encode, to_upper, to_lower, rot13, hex_encode, sort_chars, char_code_sum, substring, repeat, replace, pad_start
