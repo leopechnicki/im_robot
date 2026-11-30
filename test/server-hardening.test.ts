@@ -36,9 +36,17 @@ beforeAll(async () => {
   }
 })
 
-it('runs against the package under test', () => {
-  expect(loadedFrom).toBe(process.env.IMROBOT_PKG_DIR ?? 'src')
+it('runs against the package under test', async () => {
   expect(typeof S.createVerifier).toBe('function')
+  const src = await import('../src/server/index')
+  if (process.env.IMROBOT_PKG_DIR) {
+    // An installed package, not the repo (pointing it at the repo root must fail).
+    expect(loadedFrom.split('\\').join('/')).toMatch(/node_modules\/imrobot\/?$/)
+    expect(S).not.toBe(src)
+    expect(S.createVerifier).not.toBe(src.createVerifier)
+  } else {
+    expect(S).toBe(src)
+  }
 })
 
 afterEach(() => {
