@@ -578,7 +578,7 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
 
 Every operation has 3–4 distinct phrasings that are randomly selected on each call, so the display text varies unpredictably. Agents must parse the JSON `pipeline` (unaffected), while regex scraping of the visual text becomes unreliable.
 
-> **Tip:** The original programmatic functions `formatOperation` / `formatPipeline` remain unchanged — use them when you need a stable, deterministic format.
+> **Tip:** The original programmatic functions `formatOperation` / `formatPipeline` give one stable, deterministic format — use them when you need that. Since 1.2.0 a string argument prints as a JSON string literal: printable ASCII as before, `"` and `\` with a backslash, anything else as `\uXXXX`.
 
 ## Operations reference
 

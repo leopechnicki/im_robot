@@ -1001,7 +1001,7 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
 //  Step 1: Flip the string backwards
 //  Then 2: Shift every letter 7 positions in the alphabet
 //  Next 3: Bitwise-XOR every character with the value 42</code></pre>
-<p><strong>Tip:</strong> The original <code>formatOperation</code> / <code>formatPipeline</code> functions remain unchanged for stable, deterministic output.</p>
+<p><strong>Tip:</strong> The original <code>formatOperation</code> / <code>formatPipeline</code> functions give one stable, deterministic format. Since 1.2.0 a string argument prints as a JSON string literal: printable ASCII as before, anything else as <code>\uXXXX</code>.</p>
 
 <!-- ═══ OPERATIONS ════════════════════════════════════════════ -->
 <h2 id="operations">Operations Reference</h2>

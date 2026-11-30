@@ -281,7 +281,11 @@ export function initHero(): void {
     setState('pass')
     hideChain()
     const took = fmtSeconds(token.elapsed)
-    say('success', `Verified in <strong class="num">${took}</strong>. A point for the humans.`)
+    // Honest about what the point means: a script counts, but the input came off the screen.
+    say(
+      'success',
+      `Verified in <strong class="num">${took}</strong>. A point for the humans. Scripts count too: you still read it off the screen.`,
+    )
     announce('Verified. A point for the humans.')
     addHumanPoint()
     showToken(token)
