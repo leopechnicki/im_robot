@@ -23,8 +23,29 @@ FIXTURE = Path(__file__).resolve().parents[2] / "test" / "fixtures" / "image-pip
 _NUMBER_WORDS = {
     w: str(i)
     for i, w in enumerate(
-        "zero one two three four five six seven eight nine ten eleven twelve thirteen "
-        "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()
+        [
+            "zero",
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine",
+            "ten",
+            "eleven",
+            "twelve",
+            "thirteen",
+            "fourteen",
+            "fifteen",
+            "sixteen",
+            "seventeen",
+            "eighteen",
+            "nineteen",
+            "twenty",
+        ]
     )
 }
 
@@ -44,8 +65,16 @@ def _vectors() -> list[dict]:
 def test_fixture_covers_every_allowlisted_op() -> None:
     ops = {op["op"] for v in _vectors() for op in v["pipeline"]}
     assert {
-        "reverse", "caesar", "rot13", "atbash", "base64_encode",
-        "hex_encode", "xor_encode", "byte_xor", "sha256", "substring",
+        "reverse",
+        "caesar",
+        "rot13",
+        "atbash",
+        "base64_encode",
+        "hex_encode",
+        "xor_encode",
+        "byte_xor",
+        "sha256",
+        "substring",
     } <= ops
 
 
