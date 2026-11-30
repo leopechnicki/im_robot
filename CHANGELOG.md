@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`RedisReplayStore.resetAsync()` no longer blocks Redis.** It used one `KEYS <prefix>*` call, which walks the
+  whole keyspace in a single blocking command. It now walks it with a cursor (`SCAN ... MATCH <prefix>* COUNT 100`)
+  and deletes each page with one `DEL`. Glob characters in `keyPrefix` are escaped, so a prefix such as `app[1]:`
+  only resets its own keys. If you pass your own client instead of ioredis, `RedisLike` now needs
+  `scan(cursor, 'MATCH', pattern, 'COUNT', count)` instead of `keys(pattern)`, and its `del` must accept several
+  keys in one call. ioredis already has both.
+
 ## [1.1.0] - 2026-11-30
 
 **Hardening after an outside review.** Lex (a review bot) found that a blind guess passed too often: a duel
