@@ -9,6 +9,15 @@ name: Auto Release (Friday)
 # already-released version turn it RED (job "guard") after the bump PR has
 # been (re)opened -- the 2026-10/11 silent no-op (closed bump PR #135, tag
 # v0.7.3 already there, warning + exit 0 for eight Fridays) cannot recur.
+#
+# Nothing is tagged, released or published unless the release gate
+# (release-gate.yml: every implementation, every supported Node and Python) is
+# green on the commit this run releases. Job "gate" runs first on that commit;
+# "release" (tags + GitHub release), "publish" and "bump" all need it through
+# plain `needs:` (no always()/!cancelled() on the way), and the release job
+# checks out the exact commit the gate tested. publish.yml and
+# publish-python.yml gate the same commit again before they upload: each can
+# also be started by hand, so each one guards its own registry.
 
 on:
   schedule:
@@ -24,9 +33,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    name: Release gate
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      ref: ${{ github.sha }}
+
   release:
     # Release only what main holds: a dispatch from another branch must not tag it.
     # Skipped here = red run (the guard requires release == success).
+    needs: gate
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -50,8 +69,10 @@ jobs:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
+      # The commit the gate tested, by sha (main may have moved since the run started).
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.gate.outputs.sha }}
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
@@ -99,7 +120,8 @@ jobs:
   # publisher is publish.yml (v0.9.0 failed with EOTP, run 45456381801).
   # GITHUB_TOKEN may start workflow_dispatch runs (the one event it can start).
   # The job then waits until npm serves the version, so a failed publish still
-  # turns this run red through the guard.
+  # turns this run red through the guard. The wait covers publish.yml's own
+  # release gate (the full matrix runs again there before the upload).
   publish:
     needs: release
     if: needs.release.outputs.publish_npm == 'true'
@@ -130,7 +152,7 @@ jobs:
       - name: Wait until npm serves the version
         env:
           VERSION: ${{ needs.release.outputs.version }}
-        run: node scripts/release-plan.mjs verify --npm "$VERSION" --timeout-s 1500
+        run: node scripts/release-plan.mjs verify --npm "$VERSION" --timeout-s 3600
 
   # Own job so a failing bump PR can never hold back the npm publish.
   bump:
@@ -194,19 +216,23 @@ jobs:
 
   # Last word on the run's colour. Green = released or nothing to release.
   guard:
-    needs: [release, publish, bump]
+    needs: [gate, release, publish, bump]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Fail loudly on a blocked or broken release
         env:
+          GATE_RESULT: ${{ needs.gate.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
           BUMP_RESULT: ${{ needs.bump.result }}
           BLOCKED: ${{ needs.release.outputs.blocked }}
           REASON: ${{ needs.release.outputs.blocked_reason }}
         run: |
-          echo "release=${RELEASE_RESULT} publish=${PUBLISH_RESULT} bump=${BUMP_RESULT} blocked=${BLOCKED}"
+          echo "gate=${GATE_RESULT} release=${RELEASE_RESULT} publish=${PUBLISH_RESULT} bump=${BUMP_RESULT} blocked=${BLOCKED}"
+          if [ "$GATE_RESULT" != "success" ]; then
+            echo "::error::release gate ${GATE_RESULT}: nothing was tagged or published (see the Release gate jobs)"; exit 1
+          fi
           if [ "$RELEASE_RESULT" != "success" ]; then
             echo "::error::release job ${RELEASE_RESULT} (runs on main only)"; exit 1
           fi

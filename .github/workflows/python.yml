@@ -10,6 +10,15 @@ on:
     paths:
       - "python/**"
       - ".github/workflows/python.yml"
+  # Called by release-gate.yml on the exact commit about to be published
+  # (no path filter there: every release runs the whole Python suite).
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test (default the triggering commit).
+        type: string
+        required: false
+        default: ''
 
 jobs:
   test:
@@ -33,6 +42,8 @@ jobs:
         working-directory: python
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
@@ -67,6 +78,8 @@ jobs:
         working-directory: python
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -88,6 +101,8 @@ jobs:
         working-directory: python
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -1,0 +1,229 @@
+name: Release gate
+
+# Every implementation imrobot ships, tested on ONE commit. Nothing is published
+# unless this whole workflow is green on the exact commit being published:
+# publish.yml (npm), publish-python.yml (PyPI) and auto-release.yml (tags +
+# GitHub release) call it and `need` it, and their publish/tag steps check out
+# the commit it returns (output `sha`), not a branch or tag name that can move.
+#
+#   CI             ci.yml: Node 20/22/24 typecheck, lint, format, vitest, build,
+#                  server guarantees against the pack; demo build + answer-leak;
+#                  coverage
+#   Python SDK     python.yml: ruff, mypy, pytest on 3.9-3.13 x ubuntu/macos/
+#                  windows; CrewAI adapter; sdist + wheel build + twine check
+#   npm package    scripts/consumer-smoke.mjs on Node 20/22/24: the packed
+#                  tarball installed in a clean project, every exports entry ESM +
+#                  CJS, types node10/node16/bundler, react/vue/svelte/web
+#                  component, real hono + next, the CLI and `imrobot mcp`, examples
+#   Python wheel   python/scripts/wheel_smoke.py: the built wheel + sdist in fresh
+#                  venvs, each extra on its own, Python 3.9-3.13 (+ macOS, Windows)
+#   Rule 11        scripts/banned_provider_check.py over the source, the npm pack,
+#                  the wheel and the sdist
+#
+# The last job, "Release gate", is green only when every job above succeeded.
+# Job crew_dev_imrobot_cicd_gate_20261130 (crew/data/imrobot_cicd_gate/).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to gate (default the caller's commit).
+        type: string
+        required: false
+        default: ''
+    outputs:
+      sha:
+        description: The commit every job tested. Publish exactly this one.
+        value: ${{ jobs.release-gate.outputs.sha }}
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  resolve:
+    name: Resolve commit
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Commit under test
+        id: sha
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "::notice::release gate on $SHA (ref: ${INPUT_REF:-$GITHUB_SHA})"
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+
+  ci:
+    name: CI
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
+  python:
+    name: Python SDK
+    needs: resolve
+    uses: ./.github/workflows/python.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
+  npm-package:
+    name: npm package (Node ${{ matrix.node-version }})
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            test/consumer/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Packed-package consumer smoke
+        run: node scripts/consumer-smoke.mjs
+
+  python-wheel:
+    name: Python wheel (${{ matrix.python-version }}, ${{ matrix.os }})
+    needs: resolve
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ubuntu-latest (26.04) has no 3.9 build in setup-python: same pin as python.yml.
+          - {
+              os: ubuntu-24.04,
+              python-version: '3.9',
+              scenarios: 'base,fastapi,wba,langchain,sdist',
+            }
+          - {
+              os: ubuntu-latest,
+              python-version: '3.10',
+              scenarios: 'base,fastapi,wba,langchain,sdist',
+            }
+          - {
+              os: ubuntu-latest,
+              python-version: '3.11',
+              scenarios: 'base,fastapi,wba,langchain,sdist',
+            }
+          - {
+              os: ubuntu-latest,
+              python-version: '3.12',
+              scenarios: 'base,fastapi,wba,langchain,crewai,sdist',
+            }
+          - {
+              os: ubuntu-latest,
+              python-version: '3.13',
+              scenarios: 'base,fastapi,wba,langchain,sdist',
+            }
+          - {
+              os: macos-latest,
+              python-version: '3.12',
+              scenarios: 'base,fastapi,wba,langchain,sdist',
+            }
+          - {
+              os: windows-latest,
+              python-version: '3.12',
+              scenarios: 'base,fastapi,wba,langchain,sdist',
+            }
+    defaults:
+      run:
+        working-directory: python
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: python/pyproject.toml
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+      - name: Install each distribution in a clean venv and use it
+        run: python scripts/wheel_smoke.py --dist "$RUNNER_TEMP/dist" --scenarios "${{ matrix.scenarios }}"
+
+  rule-11:
+    name: Rule 11 (banned provider)
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Repository source
+        run: python3 scripts/banned_provider_check.py --source
+      - name: npm pack
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          npm pack --pack-destination "$RUNNER_TEMP/npm"
+          python3 scripts/banned_provider_check.py "$RUNNER_TEMP"/npm/imrobot-*.tgz
+      - name: Python wheel + sdist
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade pip build
+          python3 -m build python --outdir "$RUNNER_TEMP/py"
+          python3 scripts/banned_provider_check.py "$RUNNER_TEMP"/py/imrobot-*.whl "$RUNNER_TEMP"/py/imrobot-*.tar.gz
+
+  # One check that is green only if EVERY job above succeeded (a skipped or
+  # cancelled job is not a pass). Callers read the tested commit from here.
+  release-gate:
+    name: Release gate
+    needs: [resolve, ci, python, npm-package, python-wheel, rule-11]
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ needs.resolve.outputs.sha }}
+    steps:
+      - name: Every implementation passed on one commit
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          TOTAL=$(echo "$RESULTS" | jq 'length')
+          BAD=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"] | join(", ")')
+          if [ "$TOTAL" -ne 6 ] || [ -n "$BAD" ]; then
+            echo "::error::release gate RED (${TOTAL} jobs; not green: ${BAD:-none}) -- nothing may be published from this commit"
+            exit 1
+          fi
+          echo "::notice::release gate GREEN on $SHA"

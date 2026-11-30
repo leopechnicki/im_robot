@@ -14,6 +14,13 @@ name: Publish to npm
 # EOTP (v0.9.0, run 45456381801). auto-release.yml now dispatches this workflow,
 # so the publish always runs as publish.yml.
 
+# Nothing is published unless the release gate (release-gate.yml: every
+# implementation, every supported Node and Python) is green on the exact commit
+# being published. The gate runs as its own job (a called workflow); the publish
+# job stays in THIS file, so the npm trusted publisher (publish.yml) still
+# matches. The publish job checks out the commit the gate tested (by sha, never
+# by the tag name) and refuses if the tag was moved meanwhile.
+
 on:
   workflow_dispatch:
     inputs:
@@ -25,13 +32,27 @@ on:
         description: 'Version expected on npm afterwards (verified). Defaults to package.json.'
         required: false
         default: ''
+      dry-run:
+        description: 'Run the gate and every publish step, but `npm publish --dry-run` (nothing is uploaded).'
+        type: boolean
+        required: false
+        default: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
+  gate:
+    name: Release gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      ref: ${{ inputs.tag || github.sha }}
+
   publish:
     name: Publish
+    needs: gate
     runs-on: ubuntu-latest
 
     permissions:
@@ -39,21 +60,25 @@ jobs:
       id-token: write
 
     steps:
-      - name: Resolve ref
-        id: ref
-        env:
-          TAG: ${{ inputs.tag }}
-          REF: ${{ github.ref }}
-        run: |
-          if [ -n "$TAG" ]; then
-            echo "ref=$TAG" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=$REF" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.ref.outputs.ref }}
+          ref: ${{ needs.gate.outputs.sha }}
+
+      - name: Publish only the commit the gate tested
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [ -n "$SHA" ] || { echo "::error::the release gate returned no commit"; exit 1; }
+          HEAD_SHA=$(git rev-parse HEAD)
+          [ "$HEAD_SHA" = "$SHA" ] || { echo "::error::checked out $HEAD_SHA, the gate tested $SHA"; exit 1; }
+          if [ -n "$TAG" ]; then
+            git fetch --no-tags --force origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+            TAG_SHA=$(git rev-parse "refs/tags/${TAG}^{commit}")
+            [ "$TAG_SHA" = "$SHA" ] || { echo "::error::tag ${TAG} now points at ${TAG_SHA}, the gate tested ${SHA}: refusing to publish"; exit 1; }
+          fi
+          echo "::notice::publishing ${TAG:-$GITHUB_REF_NAME} = $SHA (release gate green)"
 
       - name: Use Node.js 22
         uses: actions/setup-node@v4
@@ -67,33 +92,31 @@ jobs:
       - name: Upgrade npm
         run: npm install -g npm@^11.5.1 && npm --version
 
+      # typecheck / lint / tests / consumer smoke ran in the gate on this commit.
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
       - run: npm run build
 
-      - name: Refuse to publish a banned provider
+      - name: Refuse to publish a banned provider (rule 11)
         run: |
           set -euo pipefail
-          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
-          node -e "
-            const fs = require('fs');
-            const files = require(process.argv[1])[0].files.map((f) => f.path);
-            const hits = files.filter((f) => /pollinations/i.test(fs.readFileSync(f, 'latin1')));
-            console.log('scanned ' + files.length + ' packaged files');
-            if (hits.length) {
-              console.error('::error::published files mention the removed Pollinations provider: ' + hits.join(', '));
-              process.exit(1);
-            }
-          " "$RUNNER_TEMP/pack.json"
+          npm pack --pack-destination "$RUNNER_TEMP/pack"
+          python3 scripts/banned_provider_check.py "$RUNNER_TEMP"/pack/imrobot-*.tgz
 
       - name: Publish to npm
-        run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish --dry-run --access public
+            echo "::notice::dry run: nothing was uploaded"
+          else
+            npm publish --provenance --access public
+          fi
 
       - name: Verify npm serves the new version
+        if: ${{ !inputs.dry-run }}
         env:
           VERSION: ${{ inputs.version }}
         run: |

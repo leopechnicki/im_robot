@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Release gate: nothing is published unless every implementation passed on that exact commit.**
+  - `.github/workflows/release-gate.yml` runs on every pull request, on main, and before each release. It runs:
+    - the CI and Python SDK suites;
+    - the packed npm package on Node 20/22/24;
+    - the built wheel and sdist on Python 3.9–3.13 (plus macOS and Windows), each extra on its own;
+    - the rule-11 scan.
+    Its last job, "Release gate", is green only when every other job succeeded.
+  - npm (`publish.yml`), PyPI (`publish-python.yml`) and Auto Release (tags and the GitHub release) each run the gate first and `need` it.
+  - They then publish the commit the gate tested, by sha. If the tag was moved in the meantime, they refuse.
+  - A `py-v*` tag on a failing commit stops at the gate and uploads nothing.
+  - `publish.yml` has a `dry-run` input: it runs the gate and every publish step, but uploads nothing.
+  - `test/release-gate-wiring.test.ts` fails the build when any job that publishes, tags or holds publishing
+    credentials could run without the gate.
 - **Release-gate test matrix** (CI only, nothing shipped changes):
   - `scripts/consumer-smoke.mjs` installs the packed tarball in a clean project and checks:
     - every exports entry through ESM and CJS;
