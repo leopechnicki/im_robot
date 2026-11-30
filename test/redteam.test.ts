@@ -575,9 +575,93 @@ const needsOf = (block: string): string[] => {
     : []
 }
 
-/** A step that puts something in front of users: a registry, a release, a tag. */
-const SHIPS =
-  /npm publish|pypa\/gh-action-pypi-publish|gh release create|git push origin "refs\/tags|gh workflow run publish/
+/** A step that puts something in front of users: a registry, a release, a tag, a dispatch. */
+const SHIPS = new RegExp(
+  [
+    String.raw`\b(?:npm|pnpm|yarn npm) publish\b`,
+    String.raw`\btwine upload\b`,
+    String.raw`pypa/gh-action-pypi-publish`,
+    String.raw`action-gh-release`,
+    String.raw`\bgh release (?:create|upload|edit)\b`,
+    String.raw`\bgit push\b[^\n]*(?:--tags|refs/tags|\btag\b)`,
+    String.raw`\bgh workflow run\b`,
+    String.raw`/dispatches\b`,
+  ].join('|'),
+)
+
+/**
+ * Catch-all (Axon F3): a job that holds publishing credentials counts as
+ * shipping even when none of the verbs above appear in it. OIDC (trusted
+ * publishing), a deployment environment, or the release App token.
+ */
+const HOLDS_CREDENTIALS =
+  /^\s+id-token:\s*write\b|^ {4}environment:|create-github-app-token|secrets\.(?:NPM_TOKEN|PYPI_[A-Z_]*|RELEASE_APP_PRIVATE_KEY)\b/m
+
+/** Job-level `if:` (one line or a folded/literal block). */
+const jobIfOf = (block: string): string => {
+  const lines = block.split('\n')
+  const i = lines.findIndex((l) => /^ {4}if:/.test(l))
+  if (i < 0) return ''
+  const out = [lines[i].replace(/^ {4}if:\s*/, '')]
+  for (const l of lines.slice(i + 1)) {
+    if (!/^ {5,}\S/.test(l)) break
+    out.push(l.trim())
+  }
+  return out.join(' ')
+}
+
+/** Status functions make a job run although a job it needs failed (Axon F2). */
+const RUNS_PAST_FAILURE = /\b(?:always|cancelled|failure)\s*\(/
+
+/**
+ * Every job of one workflow file that ships, and what is wrong with it: it
+ * does not (transitively) need a job calling redteam.yml, or a job on that
+ * chain runs past a failed need, or the gate itself may fail softly.
+ */
+function auditWorkflow(file: string, yml: string): { shipping: string[]; bad: string[] } {
+  const jobs = jobsOf(yml)
+  const isGate = (j: string) =>
+    /^ {4}uses:\s*\.\/\.github\/workflows\/redteam\.yml/m.test(jobs.get(j) ?? '')
+  const shipping: string[] = []
+  const bad: string[] = []
+  for (const [job, block] of jobs) {
+    if (isGate(job)) {
+      if (/continue-on-error/.test(block)) bad.push(`${file}:${job}: gate has continue-on-error`)
+      continue
+    }
+    // Comments and quoted echo text only talk about shipping (the guard's error
+    // text says "npm publish"); whatever else runs on that line still counts.
+    const acting = block
+      .split('\n')
+      .filter((l) => !/^\s*#/.test(l))
+      .map((l) => l.replace(/\becho\s+(?:"[^"]*"|'[^']*')/g, 'echo'))
+      .join('\n')
+    if (!SHIPS.test(acting) && !HOLDS_CREDENTIALS.test(acting)) continue
+    const id = `${file}:${job}`
+    shipping.push(id)
+    // Walk the needs chain down to the gate.
+    const chain = new Set<string>()
+    let reachesGate = false
+    const walk = (j: string) => {
+      if (chain.has(j)) return
+      chain.add(j)
+      for (const n of needsOf(jobs.get(j) ?? '')) {
+        if (isGate(n)) reachesGate = true
+        else walk(n)
+      }
+    }
+    walk(job)
+    if (!reachesGate) bad.push(`${id}: does not need a red-team job`)
+    for (const j of chain) {
+      const cond = jobIfOf(jobs.get(j) ?? '')
+      if (RUNS_PAST_FAILURE.test(cond)) bad.push(`${id}: ${j} has if: ${cond}`)
+      if (/^ {4}continue-on-error:/m.test(jobs.get(j) ?? '')) {
+        bad.push(`${id}: ${j} has continue-on-error`)
+      }
+    }
+  }
+  return { shipping, bad }
+}
 
 describe('gate wiring', () => {
   const wf = (name: string) => text(`.github/workflows/${name}`)
@@ -598,9 +682,10 @@ describe('gate wiring', () => {
     }
     expect(y).toContain("REQUIRE_DEMO_DIST: '1'")
     expect(y).toContain("REQUIRE_LIB_DIST: '1'")
+    expect(y).not.toContain('continue-on-error')
   })
 
-  it('every job that publishes, tags or releases needs (directly or through its needs) a red-team job', () => {
+  it('every job that publishes, tags, releases or holds publishing credentials needs a red-team job', () => {
     const files = readdirSync(resolve(repoRoot, '.github/workflows')).filter((f) =>
       /\.ya?ml$/.test(f),
     )
@@ -608,30 +693,55 @@ describe('gate wiring', () => {
     const bad: string[] = []
     for (const f of files) {
       if (f === 'redteam.yml') continue
-      const jobs = jobsOf(wf(f))
-      const isGate = (j: string) =>
-        /uses:\s*\.\/\.github\/workflows\/redteam\.yml/.test(jobs.get(j) ?? '')
-      const gated = (j: string, seen = new Set<string>()): boolean => {
-        if (seen.has(j)) return false
-        seen.add(j)
-        return needsOf(jobs.get(j) ?? '').some((n) => isGate(n) || gated(n, seen))
-      }
-      for (const [job, block] of jobs) {
-        if (!SHIPS.test(block)) continue
-        shipping.push(`${f}:${job}`)
-        if (!gated(job)) bad.push(`${f}:${job}`)
-      }
+      const r = auditWorkflow(f, wf(f))
+      shipping.push(...r.shipping)
+      bad.push(...r.bad)
     }
     // The parser must find the jobs that ship, or this test proves nothing.
     expect(shipping).toEqual(
       expect.arrayContaining([
         'auto-release.yml:release',
         'auto-release.yml:publish',
+        'auto-release.yml:bump',
         'publish.yml:publish',
         'publish-python.yml:build-and-publish',
       ]),
     )
     expect(bad).toEqual([])
+  })
+
+  it('the audit itself catches the bypasses it exists for', () => {
+    const wfText = (jobs: string) => `name: x\non: push\njobs:\n${jobs}`
+    const gate = '  redteam:\n    uses: ./.github/workflows/redteam.yml\n'
+    const cases: Record<string, string> = {
+      'no needs': '  p:\n    runs-on: x\n    steps:\n      - run: npm publish\n',
+      'if: always()':
+        gate + '  p:\n    needs: redteam\n    if: always()\n    steps:\n      - run: npm publish\n',
+      'if: !cancelled() on the chain':
+        gate +
+        '  b:\n    needs: redteam\n    if: ${{ !cancelled() }}\n    steps:\n      - run: true\n' +
+        '  p:\n    needs: b\n    steps:\n      - run: npm publish\n',
+      'folded if: failure()':
+        gate +
+        '  p:\n    needs: redteam\n    if: >-\n      success() ||\n      failure()\n    steps:\n      - run: twine upload dist/*\n',
+      'credentials only (OIDC)':
+        '  p:\n    permissions:\n      id-token: write\n    steps:\n      - run: ./ship.sh\n',
+      'environment only': '  p:\n    environment: pypi\n    steps:\n      - run: ./ship.sh\n',
+      'softprops release': '  p:\n    steps:\n      - uses: softprops/action-gh-release@v2\n',
+      'git push --tags': '  p:\n    steps:\n      - run: git push --tags\n',
+      'echo then publish':
+        '  p:\n    steps:\n      - run: |\n          echo "npm publish next"; npm publish\n',
+      'soft gate':
+        '  redteam:\n    uses: ./.github/workflows/redteam.yml\n    continue-on-error: true\n' +
+        '  p:\n    needs: redteam\n    steps:\n      - run: npm publish\n',
+    }
+    for (const [name, jobs] of Object.entries(cases)) {
+      expect(auditWorkflow('t.yml', wfText(jobs)).bad, name).not.toEqual([])
+    }
+    const okJobs =
+      gate +
+      "  p:\n    needs: redteam\n    if: github.ref == 'refs/heads/main'\n    steps:\n      - run: npm publish\n"
+    expect(auditWorkflow('t.yml', wfText(okJobs))).toEqual({ shipping: ['t.yml:p'], bad: [] })
   })
 
   it('a red result is named in the Auto Release guard, which turns the run red', () => {
