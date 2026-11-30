@@ -129,8 +129,9 @@ interface ImageClaims {
  * that reads the 3 images one call at a time (recorded pool reads) needs about
  * 14.2 s at p95. A person with a ready CyberChef recipe still has to read 3
  * pictures, copy the seed, type the answers and set 2-3 random ops with their
- * arguments in the right order: about 24 s at best with no slip, 35-60 s in
- * practice. 20 s is under that floor and over every agent run we measured.
+ * arguments in the right order. That is an estimate from counting the steps,
+ * not a timed person: about 24 s at best with no slip, 35-60 s in practice.
+ * 20 s is under that estimated floor and over every agent run we measured.
  * docs/demo-refresh/IMAGE_POOL.md section 6 has the numbers. Override with
  * `ttlMs`, or `IMROBOT_DEMO_VISION_TTL_MS` on the deployed function.
  */

@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Demo image challenges last 20 s instead of 60 s** (Lex's review, finding #5: with 60 s, a person with a ready
   CyberChef recipe might finish). Measured on the live demo, whole loop (issue, 3 images, vision look, compute,
   verify): claude-sonnet-5-5 p95 8.9 s, claude-opus-5-5 slowest 12.1 s. A person with a ready recipe needs about 24 s
-  at best. The window is configurable (`ttlMs`, or `IMROBOT_DEMO_VISION_TTL_MS` on the demo's function); numbers in
+  at best (an estimate from counting the steps, not a timed person). The window is configurable (`ttlMs`, or `IMROBOT_DEMO_VISION_TTL_MS` on the demo's function); numbers in
   `docs/demo-refresh/IMAGE_POOL.md` section 6. The library's pipeline-mode default stays 60 s, and the README now
   says how to choose `ttlMs`. The text duel keeps 20 s (re-checked the same way).
 

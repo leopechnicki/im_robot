@@ -908,7 +908,7 @@ Python agents can solve these with `imrobot.execute_pipeline(seed + ":" + normal
 - claude-opus-5-5: slowest run 12.1 s.
 - An agent that reads the 3 images one call at a time: about 14 s.
 
-A person with a ready recipe still has to read 3 pictures, copy the seed, type the answers and set 2-3 random operations in order: about 24 s at best. Pick a window above your own agents' slowest loop, measured with the model and network you actually serve, and below that human floor. The demo's server takes `IMROBOT_DEMO_VISION_TTL_MS` (see [docs/demo-refresh/IMAGE_POOL.md](docs/demo-refresh/IMAGE_POOL.md) section 6).
+A person with a ready recipe still has to read 3 pictures, copy the seed, type the answers and set 2-3 random operations in order: about 24 s at best, by our estimate (we counted the steps; we did not time a person). Pick a window above your own agents' slowest loop, measured with the model and network you actually serve, and below that human floor. The demo's server takes `IMROBOT_DEMO_VISION_TTL_MS` (see [docs/demo-refresh/IMAGE_POOL.md](docs/demo-refresh/IMAGE_POOL.md) section 6).
 
 The built-in prompt templates cover a wider answer space since 1.1.0 (12 objects, 11 colours, 12 scenes, 16 words; counts easy 1-4, medium 2-9, hard 3-12), and a generated pool uses all six types by default.
 
