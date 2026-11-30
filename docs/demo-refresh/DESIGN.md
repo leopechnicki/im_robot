@@ -1,7 +1,7 @@
 # imrobot demo refresh: design spec (Iris, 2026-11-29)
 
-Job `crew_dev_imrobot_demo_refresh_20261127`. Input: `AUDIT.md` (same folder), audit screenshots, README 0.9.1.
-Target: Show HN / Product Hunt, Thu 2026-12-03. Gate: `crew/scripts/ux_gate.py` (1440x900 + 390x844, dark + light,
+Input: `AUDIT.md` (same folder), audit screenshots, README 0.9.1.
+Target: Show HN / Product Hunt, Thu 2026-12-03. Gate: `ux_gate.py` (1440x900 + 390x844, dark + light,
 axe 0 violations of any impact, Lighthouse a11y >= 95 on `index.html` AND `docs.html`, every rubric criterion >= 8).
 
 **Idea in one line:** the page is a match. The visitor plays Human vs agent and loses on purpose. The

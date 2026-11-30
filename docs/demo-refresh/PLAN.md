@@ -1,6 +1,6 @@
-# PLAN -- demo refresh + image pool + image captcha (crew_dev_imrobot_demo_refresh_20261127)
+# PLAN -- demo refresh + image pool + image captcha
 
-Leo TG 19903 (2026-11-26): "update imrobot demo page. Maybe we can improve our image generation and
+Request (2026-11-26): "update imrobot demo page. Maybe we can improve our image generation and
 image captcha". Inputs: [AUDIT.md](AUDIT.md) (findings O*, B*, L*), Nova's ranking (below),
 Iris's design [DESIGN.md](DESIGN.md). Launch traffic arrives Thu 2026-12-03.
 
@@ -178,7 +178,7 @@ Built from DESIGN.md. Content scope from Nova's MUST list:
 - **Release hazard [Ax 7]:** `auto-release.yml` runs Fridays 12:00 UTC (next 2026-12-04) and PR #149
   ("0.9.2") is open. This run does not touch either. The report tells Leo: do not merge #149 as is --
   the new features need **0.10.0**, with the CHANGELOG "Unreleased" section renamed at release time.
-- Report = one Telegram `kind:result` to Leo.
+- Report = one summary to the owner.
 
 ## Files touched
 
