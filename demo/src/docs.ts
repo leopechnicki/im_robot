@@ -108,7 +108,7 @@ function spy() {
   }
   const label = sidebar?.querySelector<HTMLAnchorElement>(`a[href="#${current}"]`)
   if (jumpCurrent && label) {
-    // the link text without the "unreleased" tag
+    // the link text without the "new in 1.0" tag
     const text = label.firstChild?.textContent?.trim() ?? label.textContent ?? ''
     if (jumpCurrent.textContent !== text) jumpCurrent.textContent = text
   }

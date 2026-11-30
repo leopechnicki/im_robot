@@ -138,7 +138,7 @@
         <p class="sidebar-label">More</p>
         <ul>
           <li><a href="#adaptive-difficulty">Adaptive difficulty</a></li>
-          <li><a href="#image-challenges">Image challenges <span class="tag">unreleased</span></a></li>
+          <li><a href="#image-challenges">Image challenges <span class="tag">new in 1.0</span></a></li>
         </ul>
       </div>
       <div class="sidebar-group">
@@ -1187,14 +1187,14 @@ const risk = adaptive.getRiskAssessment('agent_123')
 </div>
 <p>Risk levels: <code>low</code> (&lt;0.25) &middot; <code>medium</code> (0.25&ndash;0.5) &middot; <code>high</code> (0.5&ndash;0.75) &middot; <code>critical</code> (&gt;0.75)</p>
 
-<!-- ═══ IMAGE CHALLENGES (unreleased) ═══════════════════════ -->
-<h2 id="image-challenges">Image challenges <span class="badge badge-warning">Unreleased</span></h2>
+<!-- ═══ IMAGE CHALLENGES (since 1.0.0) ═══════════════════════ -->
+<h2 id="image-challenges">Image challenges <span class="badge badge-success">New in 1.0</span></h2>
 
 <p>A pool of pre-generated images with known answers. Plain mode asks one question per image. <strong>Pipeline mode</strong> (<code>pipeline: true</code>) turns each image into a fresh challenge: the answer is the pipeline run on <code>seed + ':' + &lt;what is in the image&gt;</code>, so the solver needs vision to read the picture and tools to run the pipeline. A multimodal agent does this in seconds; a human can read the picture but can't do SHA-256 by hand before it expires.</p>
 
-<div class="callout callout-warn">
-  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
-  <p><strong>Not in 0.9.1 yet.</strong> <code>pipeline</code>, <code>toPublicChallenge</code> and <code>solveImageChallenge</code> are on <code>main</code> and ship in the next release. The basic <code>ImageChallengePool</code> is in 0.9.1.</p>
+<div class="callout callout-info">
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
+  <p><strong>Since 1.0.0.</strong> <code>pipeline</code>, <code>toPublicChallenge</code> and <code>solveImageChallenge</code> ship in imrobot 1.0.0. The basic <code>ImageChallengePool</code> has been there since 0.9. The pool is TypeScript only; the Python SDK solves pipeline challenges (below) but does not issue image challenges.</p>
 </div>
 
 <h3>Pipeline mode</h3>
@@ -1232,7 +1232,7 @@ pool.verifyAnswer(pub.id, answer)</code></pre>
   <li>Visual answers must be printable ASCII in this mode; <code>initialize()</code> checks this.</li>
 </ul>
 
-<h3>Plain mode (0.9.1)</h3>
+<h3>Plain mode</h3>
 <div class="code">
   <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
   <pre class="code-body" tabindex="0" aria-label="Plain mode code"><code><span class="tok-k">import</span> { ImageChallengePool } <span class="tok-k">from</span> <span class="tok-s">'imrobot/core'</span>

@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-New opt-in features, so the next release should be a minor (0.10.0).
+## [1.0.0] - 2026-11-30
+
+**Image Challenges: vision + pipeline mode.** 1.0.0 marks the public API as stable: from here on, breaking
+changes only come in a major release. It is 0.9.1 plus the work below. Every new feature is opt-in
+(`pipeline` defaults to off), so code written against 0.9.1 keeps working, except for the one edge case under
+"Breaking".
+
+The image challenge pool (`ImageChallengePool`, `toPublicChallenge`, `solveImageChallenge`) is in the TypeScript
+package only. The Python SDK has no image pool: Python agents solve pipeline challenges with
+`imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)`, and shared test vectors keep both languages in
+step. The Python package gets the version bump only.
+
+### Breaking
+
+- `ImageChallengePool.initialize()` now throws on an invalid `static` entry that 0.9.1 accepted silently (an empty,
+  whitespace-only or non-string `imageUrl`, `question`, answer or `acceptableAnswers` entry, a non-array `acceptableAnswers`, or an unknown `type`).
+  Only invalid configs are affected: in 0.9.1 such an entry made `verifyAnswer(id, '')` return true (see "Fixed").
 
 ### Added
 
@@ -35,7 +51,8 @@ New opt-in features, so the next release should be a minor (0.10.0).
 - Widget: the answer row wraps on a narrow host: the input keeps at least 200 px and Verify drops below it at full width, instead of overflowing the widget border.
 - Widget footer text 11 px → 12 px (standard size; compact keeps its own smaller size).
 - Widget (standard size): on screens up to 480 px wide or with a coarse pointer, the answer input, Verify and "try again" are at least 44 px tall.
-- Image challenge ids come from `crypto.getRandomValues` (`img_` + 24 hex chars). The challenge pick and Picsum's
+- Image challenge ids, static entries included, come from `crypto.getRandomValues` (`img_` + 24 hex chars; 0.9.1
+  used `img_<timestamp>_<n>`). Ids are opaque: don't store or parse them. The challenge pick and Picsum's
   random seed use crypto randomness instead of `Math.random`.
 - Default-mode answer matching also collapses inner whitespace (`"red  apple"` matches `"red apple"`).
 

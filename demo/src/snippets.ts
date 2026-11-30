@@ -1,7 +1,7 @@
 /**
  * Code shown in the two panels (DESIGN 5.5 / 5.6). Every snippet is taken from
  * README.md, python/README.md, examples/ or python/examples/ and uses only APIs
- * exported by imrobot 0.9.1 (npm and PyPI). Nothing here is unreleased.
+ * exported by imrobot 0.9.1 and later (npm and PyPI). Nothing here is unreleased.
  */
 import type { Lang } from './highlight'
 
