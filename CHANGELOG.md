@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+New opt-in features, so the next release should be a minor (0.10.0).
+
+### Added
+
+- `ImageChallengePool` **vision + pipeline mode** (`pipeline: true | { difficulty }`, default off). `getChallenge()` issues
+  a fresh instance: crypto id and seed, a pipeline of injective operations (`reverse`, `caesar`, `rot13`, `atbash`,
+  `base64_encode`, `hex_encode`, `xor_encode`, `byte_xor`) ending in `sha256 → substring(0, 8)`, plus `issuedAt`,
+  `expiresAt` and `inputFormat`. The answer is `pipeline(seed + ':' + visualAnswer)`, so solving it needs vision and
+  tools. Instances are one-shot and expire (`ttlMs`, default 60 s). `maxAttempts` defaults to 1; it, `ttlMs` and
+  `maxIssued` exist only in this mode and throw without it (a cap per shared pool entry would let anyone retire the
+  pool). The live-instance
+  cap `maxIssued` defaults to 10 000. Expected answers are compared in constant time. On an issued instance, `answer`
+  holds the 8-char output and `visualAnswer` holds the visual truth.
+- `toPublicChallenge(challenge)` and `pool.getPublicChallenge()`: the client-safe projection, without the answer,
+  acceptable answers, visual answer, generation prompt or metadata.
+- `solveImageChallenge(challenge, visualAnswer)`: the agent-side helper.
+- Generated providers: `retries` (default 0), a `validate(challenge)` hook, and `pool.stats`
+  (`{ generated, rejected, failed }`). `pool.issuedCount`.
+- Static entries may carry `dimensions`.
+- Types: `PublicImageChallenge`, `ImagePipelineOptions`, `ImageChallengePoolStats`.
+
+### Changed
+
+- Widget default colours for WCAG AA contrast: light `textMuted` `#888` → `#5B6275`, dark button `#3b82f6` → `#2563eb`; colours are also exposed as `--imrobot-*` CSS custom properties in the widget styles (listed in the README, "Theming"); dark button hover `#2563eb` → `#1d4ed8` so hover stays visible.
+- Widget: a disabled Verify button is drawn as a muted outlined button (surface background, muted text) instead of the accent at 50% opacity, which left white text on a pale accent in the light theme.
+- Widget: the answer row wraps on a narrow host: the input keeps at least 200 px and Verify drops below it at full width, instead of overflowing the widget border.
+- Widget footer text 11 px → 12 px (standard size; compact keeps its own smaller size).
+- Widget (standard size): on screens up to 480 px wide or with a coarse pointer, the answer input, Verify and "try again" are at least 44 px tall.
+- Image challenge ids come from `crypto.getRandomValues` (`img_` + 24 hex chars). The challenge pick and Picsum's
+  random seed use crypto randomness instead of `Math.random`.
+- Default-mode answer matching also collapses inner whitespace (`"red  apple"` matches `"red apple"`).
+
+### Fixed
+
+- An empty answer in a `static` image made `verifyAnswer(id, '')` return true. `initialize()` now validates every static
+  entry and throws `ImageChallengePool: static image <i>: <reason>` for an empty `imageUrl`, `question`, answer or
+  `acceptableAnswers` entry, a non-array `acceptableAnswers`, or an unknown `type`. An empty submission never verifies.
+
 ## [0.9.1] - 2026-11-24
 
 0.9.0 was tagged and has a GitHub release, but never reached npm or PyPI: its publish ran before

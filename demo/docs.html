@@ -1,449 +1,165 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>imrobot Documentation — Integration guides, API reference & examples</title>
-  <meta name="description" content="Step-by-step documentation for imrobot: reverse-CAPTCHA for AI agents. Server SDK, client integrations, operations reference." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='2'/%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2'/%3E%3Ccircle cx='9' cy='14' r='1.5' fill='%232563eb' stroke='none'/%3E%3Ccircle cx='15' cy='14' r='1.5' fill='%232563eb' stroke='none'/%3E%3Cpath d='M10 18h4'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg: #ffffff; --bg-alt: #f9fafb; --bg-code: #f1f5f9;
-      --text: #0f172a; --text-secondary: #475569; --text-muted: #94a3b8;
-      --border: #e2e8f0; --border-light: #f1f5f9;
-      --accent: #2563eb; --accent-hover: #1d4ed8; --accent-bg: #eff6ff; --accent-border: #bfdbfe;
-      --success: #059669; --success-bg: #ecfdf5; --success-border: #a7f3d0;
-      --warning: #d97706; --warning-bg: #fffbeb; --warning-border: #fde68a;
-      --error: #dc2626; --error-bg: #fef2f2;
-      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
-      --radius: 8px; --radius-lg: 12px;
-    }
-
-    [data-theme="dark"] {
-      --bg: #0b1120; --bg-alt: #0f1729; --bg-code: #1a2332;
-      --text: #e2e8f0; --text-secondary: #94a3b8; --text-muted: #8b99ad;
-      --border: #1e293b; --border-light: #1e293b;
-      --accent: #3b82f6; --accent-hover: #60a5fa; --accent-bg: rgba(59,130,246,0.1); --accent-border: rgba(59,130,246,0.3);
-      --success: #34d399; --success-bg: rgba(52,211,153,0.1); --success-border: rgba(52,211,153,0.3);
-      --warning: #fbbf24; --warning-bg: rgba(251,191,36,0.1); --warning-border: rgba(251,191,36,0.3);
-      --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
-      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4);
-    }
-
-    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
-
-    .skip-link {
-      position: absolute;
-      top: -100%;
-      left: 16px;
-      padding: 8px 16px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 700;
-      font-size: 14px;
-      border-radius: 0 0 8px 8px;
-      z-index: 200;
-      text-decoration: none;
-      transition: top 0.15s;
-    }
-    .skip-link:focus {
-      top: 0;
-    }
-
-    /* ── TOP NAV ── */
-    .topnav {
-      position: sticky; top: 0; z-index: 50;
-      background: var(--bg); border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 90%, transparent);
-    }
-    .topnav-inner {
-      max-width: 1400px; margin: 0 auto; padding: 0 24px; height: 56px;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .topnav-left { display: flex; align-items: center; gap: 24px; }
-    .topnav-logo {
-      font-weight: 800; font-size: 18px; text-decoration: none; color: var(--text);
-      display: flex; align-items: center; gap: 8px;
-    }
-    .topnav-logo svg { width: 22px; height: 22px; }
-    .topnav-sep { color: var(--border); font-weight: 300; font-size: 20px; }
-    .topnav-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
-    .topnav-badge {
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px;
-      background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border);
-    }
-    .topnav-right { display: flex; align-items: center; gap: 16px; }
-    .topnav-right a {
-      font-size: 13px; font-weight: 500; color: var(--text-secondary);
-      text-decoration: none; transition: color 0.15s;
-    }
-    .topnav-right a:hover { color: var(--text); }
-    .theme-btn {
-      background: none; border: 1px solid var(--border); border-radius: 6px;
-      padding: 4px 8px; cursor: pointer; font-size: 14px; line-height: 1;
-    }
-
-    /* ── MOBILE NAV TOGGLE ── */
-    .mobile-nav-btn {
-      display: none;
-      background: none; border: 1px solid var(--border); border-radius: 6px;
-      padding: 6px 8px; cursor: pointer; font-size: 18px; line-height: 1;
-      color: var(--text);
-    }
-    .mobile-nav-backdrop {
-      display: none;
-      position: fixed; inset: 0; z-index: 90;
-      background: rgba(0,0,0,0.4);
-    }
-    .mobile-nav-backdrop.open { display: block; }
-
-    /* FOCUS STYLES — WCAG 2.4.7 */
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .sidebar-link:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-    .copy-btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .theme-btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    /* ── LAYOUT ── */
-    .layout {
-      max-width: 1400px; margin: 0 auto;
-      display: grid; grid-template-columns: 240px minmax(0, 1fr) 200px;
-      min-height: calc(100vh - 56px);
-    }
-
-    /* ── SIDEBAR ── */
-    .sidebar {
-      padding: 32px 20px 32px 24px;
-      border-right: 1px solid var(--border);
-      position: sticky; top: 56px; height: calc(100vh - 56px);
-      overflow-y: auto; scrollbar-width: thin;
-    }
-    .sidebar-group { margin-bottom: 28px; }
-    .sidebar-label {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 8px; padding-left: 12px;
-    }
-    .sidebar-link {
-      display: block; padding: 8px 12px; font-size: 13px; font-weight: 500;
-      color: var(--text-secondary); text-decoration: none; border-radius: 6px;
-      transition: all 0.1s; line-height: 1.5;
-    }
-    .sidebar-link:hover { color: var(--text); background: var(--bg-alt); }
-    .sidebar-mobile-links { display: none; }
-    .sidebar-link.active {
-      color: var(--accent); background: var(--accent-bg);
-      font-weight: 600;
-    }
-
-    /* ── MAIN CONTENT ── */
-    .content { padding: 40px 56px 100px; max-width: 800px; }
-
-    /* ── ON THIS PAGE ── */
-    .toc {
-      padding: 32px 16px; position: sticky; top: 56px;
-      height: calc(100vh - 56px); overflow-y: auto; scrollbar-width: thin;
-    }
-    .toc-label {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 12px;
-    }
-    .toc a {
-      display: block; padding: 3px 0; font-size: 12px; color: var(--text-muted);
-      text-decoration: none; transition: color 0.15s; line-height: 1.6;
-    }
-    .toc a:hover { color: var(--text); }
-    .toc a.active { color: var(--accent); font-weight: 600; }
-
-    /* ── TYPOGRAPHY ── */
-    h1 {
-      font-size: 32px; font-weight: 800; letter-spacing: -0.03em;
-      margin-bottom: 8px; line-height: 1.2;
-    }
-    .page-desc { font-size: 16px; color: var(--text-secondary); margin-bottom: 40px; line-height: 1.6; }
-    h2 {
-      font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
-      margin: 48px 0 16px; padding-top: 32px; border-top: 1px solid var(--border);
-      scroll-margin-top: 72px;
-    }
-    h2:first-of-type { margin-top: 0; border-top: none; padding-top: 0; }
-    h3 { font-size: 16px; font-weight: 700; margin: 28px 0 12px; scroll-margin-top: 72px; }
-    p { margin-bottom: 16px; color: var(--text-secondary); font-size: 15px; }
-    a { color: var(--accent); }
-
-    /* ── INLINE CODE ── */
-    :not(pre) > code {
-      background: var(--bg-code); padding: 2px 6px; border-radius: 4px;
-      font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
-      color: var(--text); border: 1px solid var(--border-light);
-    }
-
-    /* ── CODE BLOCKS ── */
-    .code-block {
-      position: relative; margin: 16px 0 24px;
-      border: 1px solid var(--border); border-radius: var(--radius-lg);
-      overflow: hidden;
-    }
-    .code-header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 16px; background: var(--bg-alt); border-bottom: 1px solid var(--border);
-      font-size: 12px; font-weight: 600; color: var(--text-muted);
-    }
-    .code-header .lang { text-transform: uppercase; letter-spacing: 0.04em; }
-    .copy-btn {
-      display: flex; align-items: center; gap: 4px;
-      background: none; border: 1px solid var(--border); border-radius: 5px;
-      padding: 6px 12px; min-height: 36px; font-size: 11px; font-weight: 600; color: var(--text-muted);
-      cursor: pointer; transition: all 0.15s; font-family: inherit;
-    }
-    .copy-btn:hover { color: var(--text); border-color: var(--text-muted); }
-    .copy-btn.copied { color: var(--success); border-color: var(--success); }
-    .code-block pre {
-      margin: 0; padding: 16px 20px; overflow-x: auto;
-      font-family: 'JetBrains Mono', monospace; font-size: 13px;
-      line-height: 1.6; color: var(--text); background: var(--bg);
-    }
-    .code-block .comment { color: var(--text-muted); }
-
-    /* ── STEPS ── */
-    .steps-container { margin: 16px 0 32px; }
-    .step {
-      display: flex; gap: 16px; padding: 24px 0;
-      border-bottom: 1px solid var(--border-light);
-    }
-    .step:last-child { border-bottom: none; }
-    .step-indicator {
-      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
-      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center; margin-top: 2px;
-    }
-    .step-body { flex: 1; min-width: 0; }
-    .step-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
-    .step-desc { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
-
-    /* ── FRAMEWORK TABS ── */
-    .fw-tabs {
-      display: flex; gap: 2px; border-bottom: 2px solid var(--border);
-      margin-bottom: 0;
-    }
-    .fw-tab {
-      padding: 10px 16px; font-size: 13px; font-weight: 600;
-      background: none; border: none; cursor: pointer; font-family: inherit;
-      color: var(--text-muted); position: relative; transition: color 0.15s;
-    }
-    .fw-tab:hover { color: var(--text); }
-    .fw-tab.active { color: var(--accent); }
-    .fw-tab.active::after {
-      content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
-      height: 2px; background: var(--accent); border-radius: 1px;
-    }
-    .fw-panel { display: none; }
-    .fw-panel.active { display: block; }
-
-    /* ── CALLOUTS ── */
-    .callout {
-      border-radius: var(--radius); padding: 14px 16px; margin: 16px 0 24px;
-      font-size: 14px; line-height: 1.6; display: flex; gap: 10px;
-    }
-    .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-    .callout-info { background: var(--accent-bg); border: 1px solid var(--accent-border); }
-    .callout-warn { background: var(--warning-bg); border: 1px solid var(--warning-border); }
-    .callout-success { background: var(--success-bg); border: 1px solid var(--success-border); }
-    .callout p { margin-bottom: 0; font-size: 14px; color: var(--text); }
-    .callout strong { font-weight: 700; }
-
-    /* ── TABLES ── */
-    .table-wrap { margin: 16px 0 24px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th { text-align: left; padding: 10px 16px; font-weight: 600; font-size: 13px; color: var(--text-secondary); background: var(--bg-alt); border-bottom: 1px solid var(--border); }
-    td { padding: 10px 16px; border-bottom: 1px solid var(--border-light); color: var(--text-secondary); }
-    tr:last-child td { border-bottom: none; }
-
-    /* ── METHOD SIGNATURES ── */
-    .method-sig {
-      font-family: 'JetBrains Mono', monospace; font-size: 14px;
-      padding: 12px 16px; background: var(--bg-code); border-radius: var(--radius);
-      margin: 12px 0; border: 1px solid var(--border-light); color: var(--text);
-    }
-    .method-sig .kw { color: var(--accent); font-weight: 600; }
-    .method-sig .type { color: var(--success); }
-
-    /* ── PARAM LIST ── */
-    .params { margin: 12px 0 24px; }
-    .param {
-      display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-light);
-      font-size: 14px;
-    }
-    .param:last-child { border-bottom: none; }
-    .param-name { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; min-width: 120px; color: var(--text); }
-    .param-type { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); min-width: 160px; }
-    .param-desc { color: var(--text-secondary); }
-
-    /* ── DIVIDER ── */
-    hr { border: none; height: 1px; background: var(--border); margin: 48px 0; }
-
-    /* ── FEEDBACK ── */
-    .feedback {
-      margin-top: 64px; padding: 24px; border: 1px solid var(--border);
-      border-radius: var(--radius-lg); text-align: center;
-    }
-    .feedback p { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
-    .feedback-btns { display: flex; gap: 8px; justify-content: center; }
-    .feedback-btn {
-      padding: 6px 16px; border: 1px solid var(--border); border-radius: 6px;
-      background: var(--bg); cursor: pointer; font-size: 13px; font-weight: 500;
-      font-family: inherit; color: var(--text-secondary); transition: all 0.15s;
-    }
-    .feedback-btn:hover { border-color: var(--accent); color: var(--accent); }
-
-    /* ── NAV FOOTER ── */
-    .page-nav {
-      display: flex; justify-content: space-between; margin-top: 48px;
-      padding-top: 24px; border-top: 1px solid var(--border);
-    }
-    .page-nav a {
-      font-size: 14px; font-weight: 600; text-decoration: none; color: var(--accent);
-      display: flex; align-items: center; gap: 6px; transition: opacity 0.15s;
-      border-bottom: 1px solid transparent;
-    }
-    .page-nav a:hover { opacity: 0.8; border-bottom-color: var(--accent); }
-    .page-nav-label { font-size: 12px; color: var(--text-muted); font-weight: 500; display: block; margin-bottom: 2px; }
-
-    /* ── RESPONSIVE ── */
-    @media (max-width: 1100px) {
-      .layout { grid-template-columns: 240px minmax(0, 1fr); }
-      .toc { display: none; }
-    }
-    @media (max-width: 768px) {
-      .layout { grid-template-columns: 1fr; overflow-x: hidden; }
-      .sidebar {
-        display: none;
-        position: fixed;
-        top: 56px; left: 0; bottom: 0;
-        width: 280px;
-        z-index: 100;
-        background: var(--bg);
-        border-right: 1px solid var(--border);
-        overflow-y: auto;
-        padding: 20px 16px;
-        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
-      }
-      .sidebar.mobile-open { display: block; }
-      .sidebar-mobile-links { display: block; }
-      .mobile-nav-btn { display: block; }
-      .content { padding: 24px 20px 80px; min-width: 0; max-width: 100%; }
-      h1 { font-size: 26px; }
-      h2 { font-size: 19px; }
-      .table-wrap { margin: 12px -20px 24px; border-radius: 0; border-left: 0; border-right: 0; }
-      .topnav-right a { display: none; }
-      .topnav-left { gap: 12px; }
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <script>
+    // Only sets the initial theme (no flash). Everything else is bound once in src/docs.ts.
+    (function () {
+      var t
+      try { t = localStorage.getItem('imrobot-theme') } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+      document.documentElement.setAttribute('data-theme', t)
+    })()
+  </script>
+  <title>imrobot docs: integration guides, API reference and examples</title>
+  <meta name="description" content="imrobot documentation: the reverse CAPTCHA for AI agents. Widget, server SDK, HS256 proof tokens, middleware, MCP, Web Bot Auth and the operations reference." />
+  <meta name="theme-color" content="#090A12" />
+  <link rel="canonical" href="https://imrobot.vercel.app/docs.html" />
+  <meta property="og:title" content="imrobot docs" />
+  <meta property="og:description" content="Integration guides, API reference and examples for imrobot, the reverse CAPTCHA for AI agents." />
+  <meta property="og:image" content="https://imrobot.vercel.app/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://imrobot.vercel.app/og.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300C2DB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='2'/%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2'/%3E%3Ccircle cx='9' cy='14' r='1.5' fill='%2300C2DB' stroke='none'/%3E%3Ccircle cx='15' cy='14' r='1.5' fill='%2300C2DB' stroke='none'/%3E%3Cpath d='M10 18h4'/%3E%3C/svg%3E" />
+  <script type="module" src="/src/docs.ts"></script>
 </head>
 <body>
-<a href="#main-content" class="skip-link">Skip to content</a>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="9" cy="14" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.5" fill="currentColor" stroke="none"/><path d="M10 18h4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  </svg>
 
-<!-- ── TOP NAV ────────────────────────────────────────────────────── -->
-<header class="topnav">
-  <div class="topnav-inner">
-    <div class="topnav-left">
-      <a href="/" class="topnav-logo">
-        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="9" cy="14" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.5" fill="currentColor" stroke="none"/><path d="M10 18h4"/></svg>
-        imrobot
-      </a>
-      <span class="topnav-sep">/</span>
-      <span class="topnav-title">Docs</span>
-      <span class="topnav-badge">v%IMROBOT_VERSION%</span>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <p id="live-region" class="sr-only" aria-live="polite"></p>
+
+  <header class="site-header">
+    <div class="container nav-inner docs-nav-inner">
+      <div class="brand-row">
+        <a class="brand" href="/" aria-label="imrobot home">
+          <svg class="icon brand-logo" aria-hidden="true" focusable="false"><use href="#i-logo"></use></svg>
+          <span>imrobot</span>
+        </a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-sub">Docs</span>
+        <span class="topnav-badge">v%IMROBOT_VERSION%</span>
+      </div>
+      <nav aria-label="Main">
+        <ul class="nav-links">
+          <li><a href="/">Demo</a></li>
+          <li><a href="/#how">How it works</a></li>
+          <li><a href="/#sites">For sites</a></li>
+          <li><a href="/#agents">For agents</a></li>
+          <li><a href="/docs.html" aria-current="page">Docs</a></li>
+        </ul>
+      </nav>
+      <div class="nav-tools">
+        <a class="icon-btn gh-btn" href="https://github.com/leopechnicki/im_robot" aria-label="imrobot on GitHub">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-github"></use></svg>
+        </a>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme">
+          <svg class="icon i-sun" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
+          <svg class="icon i-moon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
+        </button>
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg class="icon i-menu" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg>
+          <svg class="icon i-close" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+        </button>
+      </div>
     </div>
-    <div class="topnav-right">
-      <a href="/">Home</a>
-      <a href="https://github.com/leopechnicki/im_robot">GitHub</a>
-      <a href="https://www.npmjs.com/package/imrobot">npm</a>
-      <button class="theme-btn" id="theme-toggle" aria-label="Toggle color theme">🌙</button>
-      <button class="mobile-nav-btn" id="mobile-nav-btn" aria-label="Open navigation menu" aria-expanded="false">&#9776;</button>
+    <div class="mobile-menu docs-sheet" id="mobile-menu" hidden>
+      <nav aria-label="Menu">
+        <ul>
+          <li><a href="/">Demo</a></li>
+          <li><a href="https://github.com/leopechnicki/im_robot">GitHub</a></li>
+          <li><a href="https://www.npmjs.com/package/imrobot">npm</a></li>
+          <li><a href="https://pypi.org/project/imrobot/">PyPI</a></li>
+        </ul>
+      </nav>
+      <div class="sheet-toc" id="sheet-toc"></div>
     </div>
-  </div>
-</header>
+  </header>
 
-<div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
-<div class="layout">
+  <div class="container docs-layout">
+    <nav class="sidebar" id="sidebar" aria-label="Documentation">
+      <div class="sidebar-group">
+        <p class="sidebar-label">Getting started</p>
+        <ul>
+          <li><a href="#installation">Installation</a></li>
+          <li><a href="#quick-start">Quick start</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-label">Client</p>
+        <ul>
+          <li><a href="#frameworks">React / Vue / Svelte</a></li>
+          <li><a href="#web-component">Web component</a></li>
+          <li><a href="#headless">Headless core</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-label">Server</p>
+        <ul>
+          <li><a href="#server-setup">Setup</a></li>
+          <li><a href="#server-generate">Generate challenges</a></li>
+          <li><a href="#server-verify">Verify answers</a></li>
+          <li><a href="#server-examples">Express / Next.js</a></li>
+          <li><a href="#next-adapter">Next.js adapter</a></li>
+          <li><a href="#middleware">Middleware</a></li>
+          <li><a href="#proof-tokens">Proof tokens (HS256 JWT)</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-label">Agents</p>
+        <ul>
+          <li><a href="#mcp-adapter">MCP server</a></li>
+          <li><a href="#invisible">Invisible verify</a></li>
+          <li><a href="#cli">CLI</a></li>
+          <li><a href="#discovery">Agent discovery</a></li>
+          <li><a href="#web-bot-auth">Web Bot Auth</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-label">More</p>
+        <ul>
+          <li><a href="#adaptive-difficulty">Adaptive difficulty</a></li>
+          <li><a href="#image-challenges">Image challenges <span class="tag">unreleased</span></a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-label">Reference</p>
+        <ul>
+          <li><a href="#api-reference">API reference</a></li>
+          <li><a href="#operations">Operations</a></li>
+          <li><a href="#configuration">Configuration</a></li>
+          <li><a href="#types">TypeScript types</a></li>
+          <li><a href="#security">Security model</a></li>
+        </ul>
+      </div>
+    </nav>
 
-<!-- ── SIDEBAR ──────────────────────────────────────────────────── -->
-<nav class="sidebar" id="sidebar" aria-label="Documentation navigation">
-  <div class="sidebar-group">
-    <div class="sidebar-label">Getting Started</div>
-    <a href="#installation" class="sidebar-link active">Installation</a>
-    <a href="#quick-start" class="sidebar-link">Quick Start</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">Client Integration</div>
-    <a href="#frameworks" class="sidebar-link">React / Vue / Svelte</a>
-    <a href="#web-component" class="sidebar-link">Web Component</a>
-    <a href="#headless" class="sidebar-link">Headless Core</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">Server SDK</div>
-    <a href="#server-setup" class="sidebar-link">Setup</a>
-    <a href="#server-generate" class="sidebar-link">Generate Challenges</a>
-    <a href="#server-verify" class="sidebar-link">Verify Answers</a>
-    <a href="#server-examples" class="sidebar-link">Express / Next.js</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">Framework Adapters</div>
-    <a href="#next-adapter" class="sidebar-link">Next.js Adapter</a>
-    <a href="#mcp-adapter" class="sidebar-link">MCP Server</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">v0.4 Features</div>
-    <a href="#middleware" class="sidebar-link">Middleware</a>
-    <a href="#proof-tokens" class="sidebar-link">Proof-of-Agent Tokens</a>
-    <a href="#invisible" class="sidebar-link">Invisible Verify</a>
-    <a href="#cli" class="sidebar-link">CLI Tool</a>
-    <a href="#discovery" class="sidebar-link">Agent Discovery</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">Verified Agents</div>
-    <a href="#web-bot-auth" class="sidebar-link">Web Bot Auth</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">New in v0.5</div>
-    <a href="#adaptive-difficulty" class="sidebar-link">Adaptive Difficulty</a>
-    <a href="#image-challenges" class="sidebar-link">AI Image Challenges</a>
-  </div>
-  <div class="sidebar-group">
-    <div class="sidebar-label">Reference</div>
-    <a href="#api-reference" class="sidebar-link">API Reference</a>
-    <a href="#operations" class="sidebar-link">Operations</a>
-    <a href="#configuration" class="sidebar-link">Configuration</a>
-    <a href="#types" class="sidebar-link">TypeScript Types</a>
-    <a href="#security" class="sidebar-link">Security Model</a>
-  </div>
-  <div class="sidebar-group sidebar-mobile-links">
-    <div class="sidebar-label">Links</div>
-    <a href="/" class="sidebar-link">Home</a>
-    <a href="https://github.com/leopechnicki/im_robot" class="sidebar-link">GitHub</a>
-    <a href="https://www.npmjs.com/package/imrobot" class="sidebar-link">npm</a>
-  </div>
-</nav>
+<main class="docs-main prose" id="main-content" tabindex="-1">
 
-<!-- ── MAIN CONTENT ────────────────────────────────────────────── -->
-<main class="content" id="main-content">
+<!-- Below 960 px the sidebar is hidden: a sticky, compact jump menu (filled from the sidebar by docs.ts). -->
+<details class="jump" id="jump">
+  <summary><span class="jump-label">On this page</span><span class="jump-current" id="jump-current">Installation</span><svg class="icon jump-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></summary>
+  <nav class="jump-panel" id="jump-panel" aria-label="On this page"></nav>
+</details>
 
 <h1>Documentation</h1>
 <p class="page-desc">Everything you need to integrate imrobot into your application. From a quick drop-in widget to middleware-protected APIs with Proof-of-Agent tokens and invisible verification.</p>
@@ -451,20 +167,25 @@
 <!-- ═══ INSTALLATION ═══════════════════════════════════════════ -->
 <h2 id="installation">Installation</h2>
 
-<div class="code-block">
-  <div class="code-header">
-    <span class="lang">Terminal</span>
-    <button class="copy-btn" data-copy="npm install imrobot" aria-live="polite">Copy</button>
-  </div>
-  <pre><code>npm install imrobot</code></pre>
+<div class="code">
+  <div class="code-head"><span class="code-file">Terminal</span><button class="copy-btn" type="button" aria-label="Copy Terminal code" data-copy="npm install imrobot"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="Terminal code"><code>npm install imrobot</code></pre>
 </div>
 
 <p>imrobot ships ESM and CJS builds with full TypeScript declarations. Zero runtime dependencies. Tree-shakeable.</p>
 
-<div class="callout callout-info">
-  <span class="callout-icon">&#x2139;&#xFE0F;</span>
-  <p><strong>Package exports:</strong> <code>imrobot</code>, <code>imrobot/core</code>, <code>imrobot/react</code>, <code>imrobot/vue</code>, <code>imrobot/svelte</code>, <code>imrobot/web-component</code>, <code>imrobot/server</code></p>
-</div>
+<h3>Package exports</h3>
+<ul class="exports-list">
+  <li><span class="exp-path"><code>imrobot</code></span><span class="exp-desc">Challenges, solver, hashes, widget styles</span></li>
+  <li><span class="exp-path"><code>imrobot/core</code></span><span class="exp-desc">Headless challenge engine</span></li>
+  <li><span class="exp-path"><code>imrobot/server</code></span><span class="exp-desc">Verifier, middleware, proof tokens</span></li>
+  <li><span class="exp-path"><code>imrobot/agent</code></span><span class="exp-desc"><code>passGate</code>, Web Bot Auth signing</span></li>
+  <li><span class="exp-path"><code>imrobot/mcp</code></span><span class="exp-desc">MCP server for agents</span></li>
+  <li><span class="exp-path"><code>imrobot/web-component</code></span><span class="exp-desc"><code>&lt;imrobot-widget&gt;</code></span></li>
+  <li><span class="exp-path"><code>imrobot/react</code> · <code>/vue</code> · <code>/svelte</code></span><span class="exp-desc">Framework components</span></li>
+  <li><span class="exp-path"><code>imrobot/next</code> · <code>/hono</code></span><span class="exp-desc">Server adapters</span></li>
+</ul>
+<p>Python: <code>pip install imrobot</code> gives the server verifier, a FastAPI router, <code>pass_gate</code>, and LangChain and CrewAI tools.</p>
 
 <!-- ═══ QUICK START ════════════════════════════════════════════ -->
 <h2 id="quick-start">Quick Start</h2>
@@ -475,10 +196,12 @@
     <div class="step-indicator">1</div>
     <div class="step-body">
       <div class="step-title">Add the script tag</div>
-      <div class="code-block">
-        <div class="code-header"><span class="lang">HTML</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-        <pre><code>&lt;script type="module"&gt;
-  import { register } from 'imrobot/web-component'
+      <div class="code">
+        <div class="code-head"><span class="code-file">HTML</span><button class="copy-btn" type="button" aria-label="Copy HTML code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+        <pre class="code-body" tabindex="0" aria-label="HTML code"><code>&lt;script type="module"&gt;
+  import {
+    register,
+  } from 'imrobot/web-component'
   register()
 &lt;/script&gt;</code></pre>
       </div>
@@ -488,9 +211,12 @@
     <div class="step-indicator">2</div>
     <div class="step-body">
       <div class="step-title">Place the widget</div>
-      <div class="code-block">
-        <div class="code-header"><span class="lang">HTML</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-        <pre><code>&lt;imrobot-widget difficulty="medium" theme="light"&gt;&lt;/imrobot-widget&gt;</code></pre>
+      <div class="code">
+        <div class="code-head"><span class="code-file">HTML</span><button class="copy-btn" type="button" aria-label="Copy HTML code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+        <pre class="code-body" tabindex="0" aria-label="HTML code"><code>&lt;imrobot-widget
+  difficulty="medium"
+  theme="light"
+&gt;&lt;/imrobot-widget&gt;</code></pre>
       </div>
     </div>
   </div>
@@ -498,13 +224,17 @@
     <div class="step-indicator">3</div>
     <div class="step-body">
       <div class="step-title">Listen for verification</div>
-      <div class="code-block">
-        <div class="code-header"><span class="lang">JavaScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-        <pre><code>document.querySelector('imrobot-widget')
-  .addEventListener('imrobot-verified', (e) =&gt; {
-    console.log('Verified!', e.detail)
+      <div class="code">
+        <div class="code-head"><span class="code-file">JavaScript</span><button class="copy-btn" type="button" aria-label="Copy JavaScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+        <pre class="code-body" tabindex="0" aria-label="JavaScript code"><code>const widget = document
+  .querySelector('imrobot-widget')
+widget.addEventListener(
+  'imrobot-verified',
+  (e) =&gt; {
     // e.detail is an ImRobotToken
-  })</code></pre>
+    console.log('Verified!', e.detail)
+  },
+)</code></pre>
       </div>
     </div>
   </div>
@@ -514,16 +244,16 @@
 <h2 id="frameworks">Framework Integration</h2>
 <p>First-class components for React, Vue, and Svelte. Same API, native feel.</p>
 
-<div class="fw-tabs" id="fw-tabs" role="tablist">
-  <button class="fw-tab active" data-fw="react" role="tab" aria-selected="true">React</button>
-  <button class="fw-tab" data-fw="vue" role="tab" aria-selected="false">Vue</button>
-  <button class="fw-tab" data-fw="svelte" role="tab" aria-selected="false">Svelte</button>
+<div class="fw-tabs" id="fw-tabs" role="tablist" aria-label="Framework">
+  <button class="fw-tab" type="button" role="tab" id="tab-react" data-fw="react" aria-controls="fw-react" aria-selected="true" tabindex="0">React</button>
+  <button class="fw-tab" type="button" role="tab" id="tab-vue" data-fw="vue" aria-controls="fw-vue" aria-selected="false" tabindex="-1">Vue</button>
+  <button class="fw-tab" type="button" role="tab" id="tab-svelte" data-fw="svelte" aria-controls="fw-svelte" aria-selected="false" tabindex="-1">Svelte</button>
 </div>
 
-<div class="fw-panel active" id="fw-react">
-  <div class="code-block">
-    <div class="code-header"><span class="lang">React / TSX</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>import { ImRobot } from 'imrobot/react'
+<div class="fw-panel" id="fw-react" role="tabpanel" aria-labelledby="tab-react">
+  <div class="code">
+    <div class="code-head"><span class="code-file">React / TSX</span><button class="copy-btn" type="button" aria-label="Copy React / TSX code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="React / TSX code"><code>import { ImRobot } from 'imrobot/react'
 
 function App() {
   return (
@@ -532,7 +262,7 @@ function App() {
       theme="light"
       onVerified={(token) =&gt; {
         console.log('Robot verified!', token)
-        <span class="comment">// Send token to your server for validation</span>
+        <span class="tok-c">// Send token to your server for validation</span>
       }}
       onError={(error) =&gt; {
         console.error('Challenge error:', error)
@@ -543,10 +273,10 @@ function App() {
   </div>
 </div>
 
-<div class="fw-panel" id="fw-vue">
-  <div class="code-block">
-    <div class="code-header"><span class="lang">Vue / SFC</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>&lt;script setup&gt;
+<div class="fw-panel" id="fw-vue" role="tabpanel" aria-labelledby="tab-vue" hidden>
+  <div class="code">
+    <div class="code-head"><span class="code-file">Vue / SFC</span><button class="copy-btn" type="button" aria-label="Copy Vue / SFC code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="Vue / SFC code"><code>&lt;script setup&gt;
 import { ImRobot } from 'imrobot/vue'
 
 function handleVerified(token) {
@@ -564,10 +294,10 @@ function handleVerified(token) {
   </div>
 </div>
 
-<div class="fw-panel" id="fw-svelte">
-  <div class="code-block">
-    <div class="code-header"><span class="lang">Svelte</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>&lt;script&gt;
+<div class="fw-panel" id="fw-svelte" role="tabpanel" aria-labelledby="tab-svelte" hidden>
+  <div class="code">
+    <div class="code-head"><span class="code-file">Svelte</span><button class="copy-btn" type="button" aria-label="Copy Svelte code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="Svelte code"><code>&lt;script&gt;
   import ImRobot from 'imrobot/svelte'
 &lt;/script&gt;
 
@@ -580,7 +310,7 @@ function handleVerified(token) {
 </div>
 
 <div class="callout callout-info">
-  <span class="callout-icon">&#x1F4A1;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
   <p>For production use, validate the token server-side with the <a href="#server-setup">Server SDK</a>.</p>
 </div>
 
@@ -589,59 +319,61 @@ function handleVerified(token) {
 <p>Works in any HTML page, Angular, Astro, or any framework. No build step needed.</p>
 
 <h3>Attributes</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Attributes table">
 <table>
   <thead><tr><th>Attribute</th><th>Values</th><th>Default</th></tr></thead>
   <tbody>
     <tr><td><code>difficulty</code></td><td><code>easy</code> | <code>medium</code> | <code>hard</code></td><td><code>medium</code></td></tr>
     <tr><td><code>theme</code></td><td><code>light</code> | <code>dark</code></td><td><code>light</code></td></tr>
+    <tr><td><code>ttl</code></td><td>milliseconds</td><td>per difficulty</td></tr>
+    <tr><td><code>size</code></td><td><code>standard</code> | <code>compact</code></td><td><code>standard</code></td></tr>
   </tbody>
 </table>
 </div>
 
 <h3>Events</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Events table">
 <table>
   <thead><tr><th>Event</th><th>Detail</th><th>Description</th></tr></thead>
   <tbody>
     <tr><td><code>imrobot-verified</code></td><td><code>ImRobotToken</code></td><td>Fires when the challenge is solved correctly</td></tr>
+    <tr><td><code>imrobot-error</code></td><td><code>{ message }</code></td><td>Fires on a wrong answer</td></tr>
   </tbody>
 </table>
 </div>
 
 <h3>Methods</h3>
-<div class="code-block">
-  <div class="code-header"><span class="lang">JavaScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>const widget = document.querySelector('imrobot-widget')
+<div class="code">
+  <div class="code-head"><span class="code-file">JavaScript</span><button class="copy-btn" type="button" aria-label="Copy JavaScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="JavaScript code"><code>const widget = document.querySelector('imrobot-widget')
 
-widget.getChallenge()            <span class="comment">// Returns the current Challenge object</span>
-widget.submitAnswer(answer)      <span class="comment">// Submit a computed answer</span>
-widget.reset()                   <span class="comment">// Generate a new challenge</span></code></pre>
+widget.getChallenge()            <span class="tok-c">// Returns the current Challenge object</span>
+widget.submitAnswer(answer)      <span class="tok-c">// Submit a computed answer</span></code></pre>
 </div>
 
 <!-- ═══ HEADLESS / CORE ═══════════════════════════════════════ -->
 <h2 id="headless">Headless Core</h2>
 <p>Full control without any UI. Use <code>imrobot/core</code> for custom integrations, testing, or building your own widget.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import {
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import {
   generateChallenge,
   solveChallenge,
   verifyAnswer,
   createToken,
 } from 'imrobot/core'
 
-<span class="comment">// 1. Generate a challenge</span>
+<span class="tok-c">// 1. Generate a challenge</span>
 const challenge = generateChallenge({ difficulty: 'medium' })
 
-<span class="comment">// 2. Solve (what an AI agent does)</span>
+<span class="tok-c">// 2. Solve (what an AI agent does)</span>
 const answer = solveChallenge(challenge)
 
-<span class="comment">// 3. Verify</span>
-const isValid = verifyAnswer(challenge, answer) <span class="comment">// true</span>
+<span class="tok-c">// 3. Verify</span>
+const isValid = verifyAnswer(challenge, answer) <span class="tok-c">// true</span>
 
-<span class="comment">// 4. Create a verification token</span>
+<span class="tok-c">// 4. Create a verification token</span>
 const token = createToken(challenge, answer, startTime)</code></pre>
 </div>
 
@@ -652,7 +384,7 @@ const token = createToken(challenge, answer, startTime)</code></pre>
 <p>The Server SDK adds HMAC-SHA256 signing for tamper-proof, stateless verification. No database required.</p>
 
 <div class="callout callout-warn">
-  <span class="callout-icon">&#x26A0;&#xFE0F;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
   <p><strong>Keep your secret server-side.</strong> Never expose the HMAC secret to clients. Minimum 16 characters.</p>
 </div>
 
@@ -661,9 +393,9 @@ const token = createToken(challenge, answer, startTime)</code></pre>
     <div class="step-indicator">1</div>
     <div class="step-body">
       <div class="step-title">Set your secret</div>
-      <div class="code-block">
-        <div class="code-header"><span class="lang">.env</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-        <pre><code>IMROBOT_SECRET=your-secret-key-at-least-16-characters</code></pre>
+      <div class="code">
+        <div class="code-head"><span class="code-file">.env</span><button class="copy-btn" type="button" aria-label="Copy .env code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+        <pre class="code-body" tabindex="0" aria-label=".env code"><code>IMROBOT_SECRET=your-secret-key-at-least-16-characters</code></pre>
       </div>
     </div>
   </div>
@@ -671,14 +403,14 @@ const token = createToken(challenge, answer, startTime)</code></pre>
     <div class="step-indicator">2</div>
     <div class="step-body">
       <div class="step-title">Create a verifier</div>
-      <div class="code-block">
-        <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-        <pre><code>import { createVerifier } from 'imrobot/server'
+      <div class="code">
+        <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+        <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { createVerifier } from 'imrobot/server'
 
 const verifier = createVerifier({
   secret: process.env.IMROBOT_SECRET,
-  difficulty: 'medium',  <span class="comment">// optional, default: 'medium'</span>
-  ttl: 20_000,           <span class="comment">// optional, default: per difficulty</span>
+  difficulty: 'medium',  <span class="tok-c">// optional, default: 'medium'</span>
+  ttl: 20_000,           <span class="tok-c">// optional, default: per difficulty</span>
 })</code></pre>
       </div>
     </div>
@@ -689,22 +421,22 @@ const verifier = createVerifier({
 <h2 id="server-generate">Generate Signed Challenges</h2>
 
 <div class="method-sig">
-  <span class="kw">async</span> verifier.<strong>generate</strong>(overrides?: { difficulty?: Difficulty; ttl?: number }): <span class="type">Promise&lt;SignedChallenge&gt;</span>
+  <span class="tok-k">async</span> verifier.<strong>generate</strong>(overrides?: { difficulty?: Difficulty; ttl?: number }): <span class="type">Promise&lt;SignedChallenge&gt;</span>
 </div>
 
 <p>Creates a challenge with an HMAC-SHA256 signature. Send the full <code>SignedChallenge</code> to the client agent.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>const challenge = await verifier.generate()
-<span class="comment">// { ...challenge, hmac: '64-char-hex', expiresAt: 1711234567890 }</span>
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>const challenge = await verifier.generate()
+<span class="tok-c">// { ...challenge, hmac: '64-char-hex', expiresAt: 1711234567890 }</span>
 
-<span class="comment">// Override per-request:</span>
+<span class="tok-c">// Override per-request:</span>
 const hard = await verifier.generate({ difficulty: 'hard', ttl: 10_000 })</code></pre>
 </div>
 
 <div class="callout callout-info">
-  <span class="callout-icon">&#x2728;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
   <p><strong>Stateless:</strong> The HMAC signature encodes all verification state. No database needed. Send the challenge to the client and verify when it comes back.</p>
 </div>
 
@@ -712,32 +444,35 @@ const hard = await verifier.generate({ difficulty: 'hard', ttl: 10_000 })</code>
 <h2 id="server-verify">Verify Answers</h2>
 
 <div class="method-sig">
-  <span class="kw">async</span> verifier.<strong>verify</strong>(challenge: SignedChallenge, answer: string): <span class="type">Promise&lt;VerifyResult&gt;</span>
+  <span class="tok-k">async</span> verifier.<strong>verify</strong>(challenge: SignedChallenge, answer: string): <span class="type">Promise&lt;VerifyResult&gt;</span>
 </div>
 
-<p>Checks HMAC integrity, expiration, and answer correctness in a single call.</p>
+<p>Checks HMAC integrity, expiration, the optional timing gate, answer correctness and (with a replay guard) single use, in one call.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>const result = await verifier.verify(challenge, answer)
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>const result = await verifier.verify(challenge, answer)
 
-<span class="comment">// VerifyResult {</span>
-<span class="comment">//   valid: boolean</span>
-<span class="comment">//   reason?: 'expired' | 'invalid_hmac' | 'wrong_answer' | 'tampered'</span>
-<span class="comment">//   elapsed?: number      // ms since challenge creation</span>
-<span class="comment">//   suspicious?: boolean  // true if elapsed > 5s</span>
-<span class="comment">// }</span></code></pre>
+<span class="tok-c">// VerifyResult {</span>
+<span class="tok-c">//   valid: boolean</span>
+<span class="tok-c">//   reason?: 'expired' | 'invalid_hmac' | 'wrong_answer' | 'tampered'</span>
+<span class="tok-c">//          | 'replay' | 'too_fast' | 'too_slow'</span>
+<span class="tok-c">//   elapsed?: number      // ms since challenge creation</span>
+<span class="tok-c">//   suspicious?: boolean  // true if elapsed > 5s</span>
+<span class="tok-c">// }</span></code></pre>
 </div>
 
 <h3>Verification pipeline</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Verification pipeline table">
 <table>
   <thead><tr><th>Order</th><th>Check</th><th>Failure</th></tr></thead>
   <tbody>
     <tr><td>1</td><td>HMAC signature validity</td><td><code>invalid_hmac</code></td></tr>
     <tr><td>2</td><td>Challenge expiration</td><td><code>expired</code></td></tr>
-    <tr><td>3</td><td>Answer vs verification hash</td><td><code>wrong_answer</code></td></tr>
-    <tr><td>4</td><td>Pipeline re-execution</td><td><code>tampered</code></td></tr>
+    <tr><td>3</td><td>Timing gate (only when <code>minSolveMs</code> / <code>maxSolveMs</code> are set; server clock against the signed issue time)</td><td><code>too_fast</code> / <code>too_slow</code></td></tr>
+    <tr><td>4</td><td>Answer vs verification hash</td><td><code>wrong_answer</code></td></tr>
+    <tr><td>5</td><td>Pipeline re-execution</td><td><code>tampered</code></td></tr>
+    <tr><td>6</td><td>Replay guard (only when <code>replayGuard</code> is passed)</td><td><code>replay</code></td></tr>
   </tbody>
 </table>
 </div>
@@ -745,16 +480,16 @@ const hard = await verifier.generate({ difficulty: 'hard', ttl: 10_000 })</code>
 <!-- ═══ SERVER EXAMPLES ═══════════════════════════════════════ -->
 <h2 id="server-examples">Express / Next.js Examples</h2>
 
-<div class="fw-tabs" id="server-tabs" role="tablist">
-  <button class="fw-tab active" data-fw="express" role="tab" aria-selected="true">Express.js</button>
-  <button class="fw-tab" data-fw="nextjs" role="tab" aria-selected="false">Next.js App Router</button>
-  <button class="fw-tab" data-fw="client-flow" role="tab" aria-selected="false">Client Flow</button>
+<div class="fw-tabs" id="server-tabs" role="tablist" aria-label="Server example">
+  <button class="fw-tab" type="button" role="tab" id="tab-express" data-fw="express" aria-controls="fw-express" aria-selected="true" tabindex="0">Express.js</button>
+  <button class="fw-tab" type="button" role="tab" id="tab-nextjs" data-fw="nextjs" aria-controls="fw-nextjs" aria-selected="false" tabindex="-1">Next.js App Router</button>
+  <button class="fw-tab" type="button" role="tab" id="tab-client-flow" data-fw="client-flow" aria-controls="fw-client-flow" aria-selected="false" tabindex="-1">Client Flow</button>
 </div>
 
-<div class="fw-panel active" id="fw-express">
-  <div class="code-block">
-    <div class="code-header"><span class="lang">server.ts</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>import express from 'express'
+<div class="fw-panel" id="fw-express" role="tabpanel" aria-labelledby="tab-express">
+  <div class="code">
+    <div class="code-head"><span class="code-file">server.ts</span><button class="copy-btn" type="button" aria-label="Copy server.ts code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="server.ts code"><code>import express from 'express'
 import { createVerifier } from 'imrobot/server'
 
 const app = express()
@@ -785,10 +520,10 @@ app.listen(3000)</code></pre>
   </div>
 </div>
 
-<div class="fw-panel" id="fw-nextjs">
-  <div class="code-block">
-    <div class="code-header"><span class="lang">app/api/challenge/route.ts</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>import { createVerifier } from 'imrobot/server'
+<div class="fw-panel" id="fw-nextjs" role="tabpanel" aria-labelledby="tab-nextjs" hidden>
+  <div class="code">
+    <div class="code-head"><span class="code-file">app/api/challenge/route.ts</span><button class="copy-btn" type="button" aria-label="Copy app/api/challenge/route.ts code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="app/api/challenge/route.ts code"><code>import { createVerifier } from 'imrobot/server'
 
 const verifier = createVerifier({
   secret: process.env.IMROBOT_SECRET!,
@@ -799,9 +534,9 @@ export async function GET() {
   return Response.json(challenge)
 }</code></pre>
   </div>
-  <div class="code-block">
-    <div class="code-header"><span class="lang">app/api/verify/route.ts</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>import { createVerifier } from 'imrobot/server'
+  <div class="code">
+    <div class="code-head"><span class="code-file">app/api/verify/route.ts</span><button class="copy-btn" type="button" aria-label="Copy app/api/verify/route.ts code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="app/api/verify/route.ts code"><code>import { createVerifier } from 'imrobot/server'
 
 const verifier = createVerifier({
   secret: process.env.IMROBOT_SECRET!,
@@ -819,19 +554,19 @@ export async function POST(req: Request) {
   </div>
 </div>
 
-<div class="fw-panel" id="fw-client-flow">
-  <div class="code-block">
-    <div class="code-header"><span class="lang">agent.ts</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-    <pre><code>import { solveChallenge } from 'imrobot/core'
+<div class="fw-panel" id="fw-client-flow" role="tabpanel" aria-labelledby="tab-client-flow" hidden>
+  <div class="code">
+    <div class="code-head"><span class="code-file">agent.ts</span><button class="copy-btn" type="button" aria-label="Copy agent.ts code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+    <pre class="code-body" tabindex="0" aria-label="agent.ts code"><code>import { solveChallenge } from 'imrobot/core'
 
-<span class="comment">// 1. Fetch signed challenge from your server</span>
+<span class="tok-c">// 1. Fetch signed challenge from your server</span>
 const res = await fetch('/api/challenge')
 const challenge = await res.json()
 
-<span class="comment">// 2. Solve the challenge</span>
+<span class="tok-c">// 2. Solve the challenge</span>
 const answer = solveChallenge(challenge)
 
-<span class="comment">// 3. Submit answer for server-side verification</span>
+<span class="tok-c">// 3. Submit answer for server-side verification</span>
 const verifyRes = await fetch('/api/verify', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -839,7 +574,7 @@ const verifyRes = await fetch('/api/verify', {
 })
 
 const result = await verifyRes.json()
-console.log(result) <span class="comment">// { verified: true, elapsed: 12 }</span></code></pre>
+console.log(result) <span class="tok-c">// { verified: true, elapsed: 12 }</span></code></pre>
   </div>
 </div>
 
@@ -852,14 +587,14 @@ console.log(result) <span class="comment">// { verified: true, elapsed: 12 }</sp
 <h3><code>createNextMiddleware(config)</code> &mdash; App Router</h3>
 <p>Drop into <code>middleware.ts</code> at the project root. Auto-mounts <code>GET /imrobot/challenge</code> and <code>POST /imrobot/verify</code>, then gates any path in <code>protectedPaths</code> behind a valid <code>X-Agent-Proof</code> token.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">middleware.ts</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { createNextMiddleware } from 'imrobot/next'
+<div class="code">
+  <div class="code-head"><span class="code-file">middleware.ts</span><button class="copy-btn" type="button" aria-label="Copy middleware.ts code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="middleware.ts code"><code>import { createNextMiddleware } from 'imrobot/next'
 
 export const middleware = createNextMiddleware({
   secret: process.env.IMROBOT_SECRET!,
   protectedPaths: ['/api/agent'],
-  <span class="comment">// Optional: difficulty, ttl, imrobotPath, proofHeaderName, tokenTTL, rateLimit</span>
+  <span class="tok-c">// Optional: difficulty, ttl, imrobotPath, proofHeaderName, tokenTTL, rateLimit</span>
 })
 
 export const config = {
@@ -868,21 +603,21 @@ export const config = {
 </div>
 
 <div class="callout callout-info">
-  <span class="callout-icon">&#x2139;&#xFE0F;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
   <p><strong>Zero <code>next/server</code> import:</strong> the adapter accepts any object that matches the <code>NextRequest</code> shape and returns a plain <code>Response</code> (or <code>null</code> to fall through to the next handler). This keeps <code>imrobot</code> installable in non-Next.js projects &mdash; <code>next</code> is declared as an <em>optional</em> peer dependency.</p>
 </div>
 
 <h3><code>createNextApiHandler(config)</code> &mdash; Pages Router</h3>
 <p>Single handler that routes both <code>GET</code> (challenge) and <code>POST</code> (verify) on the same API route. Other methods receive <code>405 Method Not Allowed</code>.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">pages/api/imrobot.ts</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { createNextApiHandler } from 'imrobot/next'
+<div class="code">
+  <div class="code-head"><span class="code-file">pages/api/imrobot.ts</span><button class="copy-btn" type="button" aria-label="Copy pages/api/imrobot.ts code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="pages/api/imrobot.ts code"><code>import { createNextApiHandler } from 'imrobot/next'
 
 export default createNextApiHandler({
   secret: process.env.IMROBOT_SECRET!,
   difficulty: 'medium',
-  <span class="comment">// Optional: issuer, tokenTTL, ttl</span>
+  <span class="tok-c">// Optional: issuer, tokenTTL, ttl</span>
 })</code></pre>
 </div>
 
@@ -895,24 +630,24 @@ export default createNextApiHandler({
 <p>imrobot ships a native <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> server via the <code>imrobot/mcp</code> subpath. AI agents (Claude Desktop, Cursor, and any MCP-aware client) auto-discover the tools and complete verification challenges without any custom integration code.</p>
 
 <div class="callout callout-info">
-  <span class="callout-icon">&#x2139;&#xFE0F;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
   <p><strong>Zero runtime dependencies:</strong> the MCP server implements JSON-RPC 2.0 directly and calls the same core API that browser agents use. No SDK required.</p>
 </div>
 
 <h3><code>createMCPServer(config?)</code> &mdash; stdio transport</h3>
 <p>Starts a standard MCP stdio server. Wire it into <code>claude_desktop_config.json</code>, Cursor's MCP settings, or any client that spawns MCP servers as child processes.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { createMCPServer } from 'imrobot/mcp'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { createMCPServer } from 'imrobot/mcp'
 
-<span class="comment">// Start a stdio MCP server (reads stdin, writes stdout)</span>
+<span class="tok-c">// Start a stdio MCP server (reads stdin, writes stdout)</span>
 createMCPServer({ defaultDifficulty: 'medium' }).start()</code></pre>
 </div>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">claude_desktop_config.json</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>{
+<div class="code">
+  <div class="code-head"><span class="code-file">claude_desktop_config.json</span><button class="copy-btn" type="button" aria-label="Copy claude_desktop_config.json code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="claude_desktop_config.json code"><code>{
   "mcpServers": {
     "imrobot": {
       "command": "node",
@@ -923,7 +658,7 @@ createMCPServer({ defaultDifficulty: 'medium' }).start()</code></pre>
 </div>
 
 <h3>Available tools</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Available tools table">
 <table>
   <thead><tr><th>Tool</th><th>Description</th></tr></thead>
   <tbody>
@@ -939,9 +674,9 @@ createMCPServer({ defaultDifficulty: 'medium' }).start()</code></pre>
 <h3>Programmatic usage (no stdio)</h3>
 <p>Call <code>handleMessage()</code> directly to invoke tools without spawning a server &mdash; useful for embedding imrobot in another MCP host or for unit tests.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { createMCPServer } from 'imrobot/mcp'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { createMCPServer } from 'imrobot/mcp'
 
 const server = createMCPServer()
 
@@ -963,24 +698,24 @@ const { challenge } = JSON.parse(result.content[0].text)</code></pre>
 <h3><code>requireAgent(options)</code></h3>
 <p>Returns a middleware function that extracts the <code>X-Agent-Proof</code> header, verifies the token, and rejects unauthorized requests with a 401 or 429 status.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import express from 'express'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import express from 'express'
 import { requireAgent, createAgentRouter } from 'imrobot/server'
 
 const app = express()
 app.use(express.json())
 
-<span class="comment">// Mount challenge/verify endpoints</span>
+<span class="tok-c">// Mount challenge/verify endpoints</span>
 const router = createAgentRouter({
   secret: process.env.IMROBOT_SECRET!,
   difficulty: 'medium',
-  tokenTTL: 300_000, <span class="comment">// 5 min token lifetime</span>
+  tokenTTL: 300_000, <span class="tok-c">// 5 min token lifetime</span>
 })
 app.post('/imrobot/challenge', router.challenge)
 app.post('/imrobot/verify', router.verify)
 
-<span class="comment">// Protect your API with the middleware</span>
+<span class="tok-c">// Protect your API with the middleware</span>
 const agentOnly = requireAgent({
   secret: process.env.IMROBOT_SECRET!,
   rateLimit: { windowMs: 60_000, maxRequests: 30 },
@@ -994,45 +729,48 @@ app.get('/api/data', agentOnly, (req, res) =&gt; {
 <p>Factory that returns <code>{ challenge, verify }</code> request handlers. Mount them at your preferred paths. The <code>verify</code> handler issues a Proof-of-Agent token on success.</p>
 
 <div class="callout callout-info">
-  <span class="callout-icon">&#x2139;&#xFE0F;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
   <p><strong>Rate limiting:</strong> Both <code>createAgentRouter</code> and <code>requireAgent</code> include built-in per-IP rate limiting via <code>rateLimit: { windowMs, maxRequests }</code>. Requests exceeding the limit receive a <code>429 Too Many Requests</code> response with standard headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>, <code>Retry-After</code>).</p>
 </div>
 
 <!-- ═══ PROOF TOKENS ═════════════════════════════════════════ -->
 <h2 id="proof-tokens">Proof-of-Agent Tokens</h2>
-<p>JWT-like tokens issued upon successful verification. Format: <code>base64url(header).base64url(payload).base64url(signature)</code>, signed with HMAC-SHA256.</p>
+<p>Real RFC 7519 JWTs, signed with HS256 (HMAC-SHA256) and issued after a successful verification. Any JWT library verifies them: <code>jose</code> and <code>jsonwebtoken</code> in Node, PyJWT in Python. Agents send them back in the <code>X-Agent-Proof</code> header.</p>
 
 <h3><code>ProofTokenIssuer</code></h3>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { createTokenIssuer } from 'imrobot/server'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { createTokenIssuer } from 'imrobot/server'
 
 const issuer = createTokenIssuer({
   secret: process.env.IMROBOT_SECRET!,
   issuer: 'my-app',
-  tokenTTL: 300_000, <span class="comment">// 5 minutes</span>
+  tokenTTL: 300_000, <span class="tok-c">// 5 minutes</span>
 })
 
-<span class="comment">// Issue a token after successful challenge verification</span>
+<span class="tok-c">// Issue a token after successful challenge verification</span>
 const token = await issuer.issue({
+  agentId: 'agent_123',
   challengeId: challenge.id,
   difficulty: 'medium',
   solveTimeMs: 42,
   suspicious: false,
 })
 
-<span class="comment">// Verify a token from the X-Agent-Proof header</span>
+<span class="tok-c">// Verify a token from the X-Agent-Proof header</span>
 const result = await issuer.verify(token)
-<span class="comment">// { valid: true, payload: { iss, sub, iat, exp, imr: { ... } } }</span>
+<span class="tok-c">// { valid: true, payload: { iss, sub, iat, exp, imr: { ... } } }</span>
 
-<span class="comment">// Decode without verification (for inspection)</span>
+<span class="tok-c">// Decode without verification (for inspection)</span>
 const payload = ProofTokenIssuer.decode(token)</code></pre>
 </div>
 
 <div class="params">
-  <div class="param"><span class="param-name">alg</span><span class="param-type">'HMAC-SHA256'</span><span class="param-desc">Signing algorithm</span></div>
-  <div class="param"><span class="param-name">typ</span><span class="param-type">'agent+jwt'</span><span class="param-desc">Token type identifier</span></div>
+  <div class="param"><span class="param-name">alg</span><span class="param-type">'HS256'</span><span class="param-desc">Header: HMAC-SHA256, the only algorithm accepted on verify</span></div>
+  <div class="param"><span class="param-name">typ</span><span class="param-type">'JWT'</span><span class="param-desc">Header: token type (plus <code>kid</code> when you set a key id for rotation)</span></div>
+  <div class="param"><span class="param-name">sub</span><span class="param-type">string</span><span class="param-desc">The agent id you passed to <code>issue()</code></span></div>
+  <div class="param"><span class="param-name">iat / nbf / exp</span><span class="param-type">number</span><span class="param-desc">Seconds since epoch (RFC 7519 NumericDate)</span></div>
   <div class="param"><span class="param-name">iss</span><span class="param-type">string</span><span class="param-desc">Issuer identifier</span></div>
   <div class="param"><span class="param-name">imr</span><span class="param-type">object</span><span class="param-desc">imrobot claims: challenge_id, difficulty, solve_time_ms, suspicious, version</span></div>
 </div>
@@ -1041,9 +779,9 @@ const payload = ProofTokenIssuer.decode(token)</code></pre>
 <h2 id="invisible">Invisible Verification</h2>
 <p>Zero-UI verification for AI agents that need to prove themselves programmatically. Handles the full challenge &rarr; solve &rarr; verify flow with retry and exponential backoff.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { invisibleVerify } from 'imrobot/core'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { invisibleVerify } from 'imrobot/core'
 
 const result = await invisibleVerify({
   challengeUrl: 'https://api.example.com/imrobot/challenge',
@@ -1057,7 +795,7 @@ if (result.success) {
   console.log('Verified!', result.proofToken)
   console.log(`Solved in ${result.solveTime}ms, ${result.attempts} attempt(s)`)
 
-  <span class="comment">// Use the proof token for subsequent API calls</span>
+  <span class="tok-c">// Use the proof token for subsequent API calls</span>
   fetch('/api/protected', {
     headers: { 'X-Agent-Proof': result.proofToken },
   })
@@ -1067,7 +805,7 @@ if (result.success) {
 </div>
 
 <div class="callout callout-success">
-  <span class="callout-icon">&#x2705;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle"></use></svg>
   <p><strong>Retry strategy:</strong> Exponential backoff starting at 100ms (100ms &rarr; 200ms &rarr; 400ms). The function returns after the first successful verification or after exhausting all retries.</p>
 </div>
 
@@ -1075,22 +813,22 @@ if (result.success) {
 <h2 id="cli">CLI Tool</h2>
 <p>A built-in command-line interface for testing, benchmarking, and inspecting imrobot challenges. No installation needed beyond the package.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">Terminal</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code><span class="comment"># Generate a challenge</span>
+<div class="code">
+  <div class="code-head"><span class="code-file">Terminal</span><button class="copy-btn" type="button" aria-label="Copy Terminal code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="Terminal code"><code><span class="tok-c"># Generate a challenge</span>
 npx imrobot challenge --difficulty hard
 
-<span class="comment"># Solve a challenge (pipe from generate)</span>
+<span class="tok-c"># Solve a challenge (pipe from generate)</span>
 npx imrobot challenge | npx imrobot solve
 
-<span class="comment"># Run a performance benchmark</span>
+<span class="tok-c"># Run a performance benchmark</span>
 npx imrobot benchmark --iterations 1000 --difficulty medium
 
-<span class="comment"># Show library info</span>
+<span class="tok-c"># Show library info</span>
 npx imrobot info</code></pre>
 </div>
 
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="CLI Tool table">
 <table>
   <thead><tr><th>Command</th><th>Description</th></tr></thead>
   <tbody>
@@ -1110,53 +848,53 @@ npx imrobot info</code></pre>
 <p>Inspired by the <a href="https://google.github.io/A2A/" target="_blank" rel="noopener">A2A Agent Card</a> pattern, imrobot supports a discovery endpoint that lets AI agents automatically find and interact with your imrobot-protected service. Agents fetch <code>/.well-known/imrobot.json</code> and receive a structured document describing the protocol, endpoints, and verification instructions.</p>
 
 <h3>Express setup</h3>
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code><span class="keyword">import</span> { createDiscoveryHandler } <span class="keyword">from</span> <span class="string">'imrobot/server'</span>
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code><span class="tok-k">import</span> { createDiscoveryHandler } <span class="tok-k">from</span> <span class="tok-s">'imrobot/server'</span>
 
-<span class="keyword">const</span> discovery = createDiscoveryHandler({
-  challengePath: <span class="string">'/imrobot'</span>,
-  name: <span class="string">'My Agent API'</span>,
-  description: <span class="string">'Agent-verified data service'</span>,
+<span class="tok-k">const</span> discovery = createDiscoveryHandler({
+  challengePath: <span class="tok-s">'/imrobot'</span>,
+  name: <span class="tok-s">'My Agent API'</span>,
+  description: <span class="tok-s">'Agent-verified data service'</span>,
 })
 
-app.get(<span class="string">'/.well-known/imrobot.json'</span>, discovery)</code></pre>
+app.get(<span class="tok-s">'/.well-known/imrobot.json'</span>, discovery)</code></pre>
 </div>
 
 <h3>Framework-agnostic</h3>
 <p>For Hono, Koa, Fastify, or any other framework, use <code>buildDiscoveryDocument()</code> directly and serve the result as JSON:</p>
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code><span class="keyword">import</span> { buildDiscoveryDocument } <span class="keyword">from</span> <span class="string">'imrobot/server'</span>
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code><span class="tok-k">import</span> { buildDiscoveryDocument } <span class="tok-k">from</span> <span class="tok-s">'imrobot/server'</span>
 
-<span class="keyword">const</span> doc = buildDiscoveryDocument({
-  challengePath: <span class="string">'/imrobot'</span>,
-  name: <span class="string">'My Agent API'</span>,
+<span class="tok-k">const</span> doc = buildDiscoveryDocument({
+  challengePath: <span class="tok-s">'/imrobot'</span>,
+  name: <span class="tok-s">'My Agent API'</span>,
 })
-<span class="comment">// Serve `doc` as JSON at /.well-known/imrobot.json</span></code></pre>
+<span class="tok-c">// Serve `doc` as JSON at /.well-known/imrobot.json</span></code></pre>
 </div>
 
 <h3>Discovery document</h3>
 <p>The response includes everything an agent needs to complete verification:</p>
-<div class="code-block">
-  <div class="code-header"><span class="lang">JSON</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>{
-  <span class="string">"protocol"</span>: <span class="string">"imrobot"</span>,
-  <span class="string">"version"</span>: <span class="string">"1.0"</span>,
-  <span class="string">"name"</span>: <span class="string">"My Agent API"</span>,
-  <span class="string">"description"</span>: <span class="string">"Agent-verified data service"</span>,
-  <span class="string">"endpoints"</span>: {
-    <span class="string">"challenge"</span>: <span class="string">"/imrobot/challenge"</span>,
-    <span class="string">"verify"</span>: <span class="string">"/imrobot/verify"</span>,
-    <span class="string">"proofHeader"</span>: <span class="string">"X-Agent-Proof"</span>
+<div class="code">
+  <div class="code-head"><span class="code-file">JSON</span><button class="copy-btn" type="button" aria-label="Copy JSON code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="JSON code"><code>{
+  <span class="tok-s">"protocol"</span>: <span class="tok-s">"imrobot"</span>,
+  <span class="tok-s">"version"</span>: <span class="tok-s">"1.0"</span>,
+  <span class="tok-s">"name"</span>: <span class="tok-s">"My Agent API"</span>,
+  <span class="tok-s">"description"</span>: <span class="tok-s">"Agent-verified data service"</span>,
+  <span class="tok-s">"endpoints"</span>: {
+    <span class="tok-s">"challenge"</span>: <span class="tok-s">"/imrobot/challenge"</span>,
+    <span class="tok-s">"verify"</span>: <span class="tok-s">"/imrobot/verify"</span>,
+    <span class="tok-s">"proofHeader"</span>: <span class="tok-s">"X-Agent-Proof"</span>
   },
-  <span class="string">"difficulties"</span>: [<span class="string">"easy"</span>, <span class="string">"medium"</span>, <span class="string">"hard"</span>],
-  <span class="string">"instructions"</span>: <span class="string">"1. GET the challenge endpoint..."</span>
+  <span class="tok-s">"difficulties"</span>: [<span class="tok-s">"easy"</span>, <span class="tok-s">"medium"</span>, <span class="tok-s">"hard"</span>],
+  <span class="tok-s">"instructions"</span>: <span class="tok-s">"1. GET the challenge endpoint..."</span>
 }</code></pre>
 </div>
 
 <h3>Configuration options</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Configuration options table">
 <table>
   <thead><tr><th>Option</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
   <tbody>
@@ -1201,7 +939,7 @@ app.get(<span class="string">'/.well-known/imrobot.json'</span>, discovery)</cod
 
 <h3><code>createTokenIssuer(config)</code></h3>
 <div class="method-sig"><strong>createTokenIssuer</strong>(config: ProofTokenConfig): <span class="type">ProofTokenIssuer</span></div>
-<p>Creates a JWT-like Proof-of-Agent token issuer with HMAC-SHA256 signing.</p>
+<p>Creates a Proof-of-Agent token issuer. Tokens are real HS256 JWTs (RFC 7519).</p>
 
 <h3><code>requireAgent(options)</code></h3>
 <div class="method-sig"><strong>requireAgent</strong>(options: RequireAgentOptions): <span class="type">MiddlewareFunction</span></div>
@@ -1214,35 +952,35 @@ app.get(<span class="string">'/.well-known/imrobot.json'</span>, discovery)</cod
 <h3><code>RateLimiter</code></h3>
 <div class="method-sig"><strong>new RateLimiter</strong>(config?: RateLimiterConfig)</div>
 <p>In-memory sliding window rate limiter. Zero external dependencies, automatic cleanup of expired entries. Can be used standalone or via the <code>rateLimit</code> option on middleware.</p>
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn">Copy</button></div>
-  <pre><code>import { RateLimiter } from 'imrobot/server'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { RateLimiter } from 'imrobot/server'
 
 const limiter = new RateLimiter({
-  windowMs: 60_000,    <span class="comment">// 1-minute sliding window</span>
-  maxRequests: 30,     <span class="comment">// max 30 requests per window</span>
+  windowMs: 60_000,    <span class="tok-c">// 1-minute sliding window</span>
+  maxRequests: 30,     <span class="tok-c">// max 30 requests per window</span>
   onLimitReached: (key) =&gt; console.warn(`Rate limited: ${key}`),
 })
 
-<span class="comment">// Check if a request is allowed</span>
+<span class="tok-c">// Check if a request is allowed</span>
 if (!limiter.isAllowed(clientIp)) {
-  <span class="comment">// 429 Too Many Requests</span>
+  <span class="tok-c">// 429 Too Many Requests</span>
 }
 
-<span class="comment">// Inspect current status</span>
+<span class="tok-c">// Inspect current status</span>
 const status = limiter.getStatus(clientIp)
-<span class="comment">// { remaining: 7, resetAt: 1711540860000 }</span>
+<span class="tok-c">// { remaining: 7, resetAt: 1711540860000 }</span>
 
-<span class="comment">// Reset a specific key or all keys</span>
+<span class="tok-c">// Reset a specific key or all keys</span>
 limiter.reset(clientIp)
-limiter.reset() <span class="comment">// clear all</span>
+limiter.reset() <span class="tok-c">// clear all</span>
 
-<span class="comment">// Clean shutdown</span>
+<span class="tok-c">// Clean shutdown</span>
 limiter.destroy()</code></pre>
 </div>
 
 <div class="callout callout-info">
-  <span class="callout-icon">&#x2699;&#xFE0F;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
   <p><strong>RateLimiterConfig options:</strong> <code>windowMs</code> (default 60000) &mdash; sliding window in ms. <code>maxRequests</code> (default 30) &mdash; max requests per window per key. <code>onLimitReached</code> &mdash; optional callback when a client exceeds the limit. Expired entries are auto-purged at regular intervals.</p>
 </div>
 
@@ -1253,7 +991,7 @@ limiter.destroy()</code></pre>
 <h3><code>formatPipelineNL(seed, pipeline)</code></h3>
 <div class="method-sig"><strong>formatPipelineNL</strong>(seed: string, pipeline: Operation[]): <span class="type">string</span></div>
 <p>Formats an entire challenge pipeline using randomised natural-language descriptions. Each call produces different phrasing for both the intro line and every step. Agents must parse the JSON <code>pipeline</code> to solve challenges &mdash; scraping the display text is unreliable. Import from <code>imrobot/core</code>.</p>
-<pre><code>import { generateChallenge } from 'imrobot/core'
+<pre class="code-body code-bare" tabindex="0" aria-label="Example output"><code>import { generateChallenge } from 'imrobot/core'
 import { formatPipelineNL } from 'imrobot/core'
 
 const challenge = generateChallenge({ difficulty: 'hard' })
@@ -1266,9 +1004,9 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
 
 <!-- ═══ OPERATIONS ════════════════════════════════════════════ -->
 <h2 id="operations">Operations Reference</h2>
-<p>Challenges are built from a pipeline of these 27 operations. Each takes a string input and returns a string output.</p>
+<p>Challenges are built from a pipeline of these <span data-op-count>29</span> operations. Each takes a string input and returns a string output.</p>
 
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Operations Reference table">
 <table>
   <thead><tr><th>Operation</th><th>Parameters</th><th>Description</th><th>Min. Difficulty</th></tr></thead>
   <tbody>
@@ -1294,7 +1032,9 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
     <tr><td><code>pad_start</code></td><td><code>length</code>, <code>fill</code></td><td>Left-pad with fill character</td><td>Hard</td></tr>
     <tr><td><code>xor_encode</code></td><td><code>key</code></td><td>XOR each char code with key</td><td>Hard</td></tr>
     <tr><td><code>fnv1a_hash</code></td><td>&mdash;</td><td>FNV-1a hash (8-char hex output)</td><td>Hard</td></tr>
-    <tr><td><code>sha256_hash</code></td><td>&mdash;</td><td>SHA-256 hash (sync FNV-based approximation)</td><td>Hard</td></tr>
+    <tr><td><code>fnv1a_cascade</code></td><td>&mdash;</td><td>FNV-1a cascade, 64-char hex (fast, not cryptographic)</td><td>Hard</td></tr>
+    <tr><td><code>sha256_hash</code></td><td>&mdash;</td><td>Deprecated alias of <code>fnv1a_cascade</code> (it was never real SHA-256)</td><td>Hard</td></tr>
+    <tr><td><code>sha256</code></td><td>&mdash;</td><td>Real SHA-256 (FIPS 180-4) over the UTF-8 bytes, 64 hex chars</td><td>Opt-in: <code>sha256: true</code></td></tr>
     <tr><td><code>byte_xor</code></td><td><code>key</code></td><td>XOR each byte with a key array</td><td>Hard</td></tr>
     <tr><td><code>hash_chain</code></td><td><code>rounds</code></td><td>Iterated FNV-1a hash chain</td><td>Hard</td></tr>
     <tr><td><code>nibble_swap</code></td><td>&mdash;</td><td>Swap high/low nibbles of each byte</td><td>Hard</td></tr>
@@ -1321,10 +1061,14 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
   <div class="param"><span class="param-name">secret</span><span class="param-type">string</span><span class="param-desc"><strong>Required.</strong> HMAC secret, min 16 chars. Keep server-side only.</span></div>
   <div class="param"><span class="param-name">difficulty</span><span class="param-type">Difficulty</span><span class="param-desc">Default difficulty. Default: <code>'medium'</code></span></div>
   <div class="param"><span class="param-name">ttl</span><span class="param-type">number</span><span class="param-desc">Default TTL in ms. Default: per difficulty</span></div>
+  <div class="param"><span class="param-name">sha256</span><span class="param-type">boolean</span><span class="param-desc">Put one real SHA-256 step in every pipeline. Default <code>false</code> (solvers older than 0.9 cannot run it).</span></div>
+  <div class="param"><span class="param-name">minSolveMs</span><span class="param-type">number</span><span class="param-desc">Timing gate: reject answers sooner than this after issue (<code>too_fast</code>). Default <code>0</code> (off).</span></div>
+  <div class="param"><span class="param-name">maxSolveMs</span><span class="param-type">number</span><span class="param-desc">Timing gate: reject answers later than this after issue (<code>too_slow</code>). Default: none, only the TTL applies.</span></div>
+  <div class="param"><span class="param-name">replayGuard</span><span class="param-type">ChallengeReplayGuard</span><span class="param-desc">Optional. Each challenge verifies once; a second try returns <code>replay</code>.</span></div>
 </div>
 
 <h3>Difficulty levels</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Difficulty levels table">
 <table>
   <thead><tr><th>Level</th><th>Pipeline</th><th>Nonce</th><th>TTL</th><th>Operations pool</th></tr></thead>
   <tbody>
@@ -1338,23 +1082,23 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
 <!-- ═══ TYPES ═════════════════════════════════════════════════ -->
 <h2 id="types">TypeScript Types</h2>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import type {
-  Challenge,              <span class="comment">// Base challenge object</span>
-  SignedChallenge,        <span class="comment">// Challenge + HMAC signature</span>
-  Operation,              <span class="comment">// Discriminated union of 27 operations</span>
-  Difficulty,             <span class="comment">// 'easy' | 'medium' | 'hard'</span>
-  ImRobotToken,           <span class="comment">// Client verification token</span>
-  ImRobotConfig,          <span class="comment">// Client widget configuration</span>
-  ServerConfig,           <span class="comment">// Server verifier configuration</span>
-  VerifyResult,           <span class="comment">// Server verification result</span>
-  AgentProofToken,        <span class="comment">// JWT-like proof-of-agent token payload</span>
-  SerializedProofToken,   <span class="comment">// Encoded token string</span>
-  InvisibleVerifyResult,  <span class="comment">// Result from invisible verification</span>
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import type {
+  Challenge,              <span class="tok-c">// Base challenge object</span>
+  SignedChallenge,        <span class="tok-c">// Challenge + HMAC signature</span>
+  Operation,              <span class="tok-c">// Discriminated union of 29 operations</span>
+  Difficulty,             <span class="tok-c">// 'easy' | 'medium' | 'hard'</span>
+  ImRobotToken,           <span class="tok-c">// Client verification token</span>
+  ImRobotConfig,          <span class="tok-c">// Client widget configuration</span>
+  ServerConfig,           <span class="tok-c">// Server verifier configuration</span>
+  VerifyResult,           <span class="tok-c">// Server verification result</span>
+  AgentProofToken,        <span class="tok-c">// HS256 JWT proof-of-agent token payload</span>
+  SerializedProofToken,   <span class="tok-c">// Encoded token string</span>
+  InvisibleVerifyResult,  <span class="tok-c">// Result from invisible verification</span>
 } from 'imrobot'
 
-<span class="comment">// Or import from specific entry points:</span>
+<span class="tok-c">// Or import from specific entry points:</span>
 import type { SignedChallenge, VerifyResult } from 'imrobot/server'
 import type { Challenge, Operation } from 'imrobot/core'
 import { invisibleVerify, AdaptiveDifficulty, ImageChallengePool } from 'imrobot/core'
@@ -1365,18 +1109,18 @@ import { ProofTokenIssuer, requireAgent, createAgentRouter } from 'imrobot/serve
 <h2 id="web-bot-auth">Web Bot Auth</h2>
 <p>The industry is converging on <a href="https://datatracker.ietf.org/doc/draft-meunier-web-bot-auth-architecture/" target="_blank" rel="noopener">Web Bot Auth</a> &mdash; an IETF effort backed by Cloudflare, Google, AWS, Vercel, Shopify, and OpenAI. Agents sign their requests with an Ed25519 key (<a href="https://www.rfc-editor.org/rfc/rfc9421" target="_blank" rel="noopener">RFC 9421 HTTP Message Signatures</a>) and publish the public key at a <code>.well-known/http-message-signatures-directory</code>. imrobot can verify those signatures directly, so you can recognise a trusted signed agent (OpenAI Operator, Cloudflare signed agents&hellip;) instead of challenging it.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { WebBotAuthVerifier } from 'imrobot/server'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { WebBotAuthVerifier } from 'imrobot/server'
 
 const verifier = new WebBotAuthVerifier({
   directoryUrl: 'https://my-agent.example/.well-known/http-message-signatures-directory',
 })
 
-<span class="comment">// `req` only needs { method, url, headers } — Express, Koa, raw Node, etc.</span>
+<span class="tok-c">// `req` only needs { method, url, headers } — Express, Koa, raw Node, etc.</span>
 const result = await verifier.verify(req)
 if (result.verified) {
-  <span class="comment">// Trusted signed agent — skip the imrobot challenge entirely</span>
+  <span class="tok-c">// Trusted signed agent — skip the imrobot challenge entirely</span>
   console.log('Signed agent verified, keyid:', result.keyid)
 }</code></pre>
 </div>
@@ -1386,19 +1130,19 @@ if (result.verified) {
 <h3>As a layer on <code>createAgentRouter</code></h3>
 <p>Web Bot Auth can run alongside the challenge flow. When configured, the <code>/verify</code> endpoint checks for a signature and stamps <code>web_bot_auth_verified</code> into the issued proof token (mirroring the Turnstile integration). Non-breaking and opt-in.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>const router = createAgentRouter({
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>const router = createAgentRouter({
   secret: process.env.IMROBOT_SECRET!,
   webBotAuth: {
     directoryUrl: 'https://my-agent.example/.well-known/http-message-signatures-directory',
-    required: false, <span class="comment">// default — record the result but don't block unsigned callers</span>
+    required: false, <span class="tok-c">// default — record the result but don't block unsigned callers</span>
   },
 })</code></pre>
 </div>
 
 <div class="callout callout-success">
-  <span class="callout-icon">&#x2705;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle"></use></svg>
   <p><strong>Ride the standard, don't fight it.</strong> With <code>required: false</code> a missing or invalid signature is recorded but never blocks; with <code>required: true</code> the verify endpoint returns <code>400</code> (<code>WEB_BOT_AUTH_REQUIRED</code> / <code>WEB_BOT_AUTH_VERIFICATION_FAILED</code>) until a valid signature is present.</p>
 </div>
 
@@ -1407,30 +1151,30 @@ if (result.verified) {
 
 <p>The adaptive difficulty engine auto-adjusts challenge difficulty per agent based on behavioral patterns &mdash; inspired by Arkose Labs (FunCaptcha) progressive difficulty and reCAPTCHA v3 risk scoring.</p>
 
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { AdaptiveDifficulty } from 'imrobot/core'
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="TypeScript code"><code>import { AdaptiveDifficulty } from 'imrobot/core'
 
 const adaptive = new AdaptiveDifficulty({
   initialDifficulty: 'medium',
-  escalateAfterFailures: 2,   <span class="comment">// escalate after 2 consecutive failures</span>
-  relaxAfterSuccesses: 5,     <span class="comment">// relax after 5 consecutive successes</span>
+  escalateAfterFailures: 2,   <span class="tok-c">// escalate after 2 consecutive failures</span>
+  relaxAfterSuccesses: 5,     <span class="tok-c">// relax after 5 consecutive successes</span>
 })
 
-<span class="comment">// Record outcomes as agents solve challenges</span>
+<span class="tok-c">// Record outcomes as agents solve challenges</span>
 adaptive.recordAttempt('agent_123', { success: true, solveTimeMs: 42 })
 
-<span class="comment">// Get recommended difficulty</span>
+<span class="tok-c">// Get recommended difficulty</span>
 const diff = adaptive.getDifficulty('agent_123')
 
-<span class="comment">// Get risk assessment (0-1 score with breakdown)</span>
+<span class="tok-c">// Get risk assessment (0-1 score with breakdown)</span>
 const risk = adaptive.getRiskAssessment('agent_123')
-<span class="comment">// { score: 0.15, level: 'low', factors: { failureRate, abnormalTiming, rapidAttempts, inconsistentTiming } }</span></code></pre>
+<span class="tok-c">// { score: 0.15, level: 'low', factors: { failureRate, abnormalTiming, rapidAttempts, inconsistentTiming } }</span></code></pre>
 </div>
 
 <h3>Risk scoring</h3>
 <p>The risk score is a weighted composite of four factors:</p>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Risk scoring table">
 <table>
   <thead><tr><th>Factor</th><th>Weight</th><th>Description</th></tr></thead>
   <tbody>
@@ -1443,54 +1187,75 @@ const risk = adaptive.getRiskAssessment('agent_123')
 </div>
 <p>Risk levels: <code>low</code> (&lt;0.25) &middot; <code>medium</code> (0.25&ndash;0.5) &middot; <code>high</code> (0.5&ndash;0.75) &middot; <code>critical</code> (&gt;0.75)</p>
 
-<!-- ═══ AI IMAGE CHALLENGES ══════════════════════════════════ -->
-<h2 id="image-challenges">AI Image Challenges <span style="color:var(--warning);font-size:12px;font-weight:700;">EXPERIMENTAL</span></h2>
+<!-- ═══ IMAGE CHALLENGES (unreleased) ═══════════════════════ -->
+<h2 id="image-challenges">Image challenges <span class="badge badge-warning">Unreleased</span></h2>
 
-<p>Foundation for AI-generated image verification challenges. Pre-generate pools of images with known ground truth, then serve them as additional challenge layers.</p>
+<p>A pool of pre-generated images with known answers. Plain mode asks one question per image. <strong>Pipeline mode</strong> (<code>pipeline: true</code>) turns each image into a fresh challenge: the answer is the pipeline run on <code>seed + ':' + &lt;what is in the image&gt;</code>, so the solver needs vision to read the picture and tools to run the pipeline. A multimodal agent does this in seconds; a human can read the picture but can't do SHA-256 by hand before it expires.</p>
 
-<div class="callout callout--info">
-<strong>Recommended approach:</strong> Use AI to <em>generate</em> challenge images (scenes with known objects/counts), not to ask users to detect AI. Human accuracy at distinguishing AI images is declining and will only worsen.
+<div class="callout callout-warn">
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+  <p><strong>Not in 0.9.1 yet.</strong> <code>pipeline</code>, <code>toPublicChallenge</code> and <code>solveImageChallenge</code> are on <code>main</code> and ship in the next release. The basic <code>ImageChallengePool</code> is in 0.9.1.</p>
 </div>
 
-<h3>Static provider (no API needed)</h3>
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>import { ImageChallengePool } from 'imrobot/core'
+<h3>Pipeline mode</h3>
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="Pipeline mode code"><code><span class="tok-k">import</span> { ImageChallengePool, toPublicChallenge, solveImageChallenge } <span class="tok-k">from</span> <span class="tok-s">'imrobot/core'</span>
 
-const pool = new ImageChallengePool({
+<span class="tok-k">const</span> pool = <span class="tok-k">new</span> ImageChallengePool({
+  provider: { type: <span class="tok-s">'static'</span>, images },   <span class="tok-c">// your verified, pre-generated pool</span>
+  pipeline: <span class="tok-k">true</span>,                         <span class="tok-c">// or { difficulty: 'hard' }</span>
+  <span class="tok-c">// ttlMs: 60_000, maxAttempts: 1, maxIssued: 10_000  (defaults; pipeline mode only)</span>
+})
+<span class="tok-k">await</span> pool.initialize()
+
+<span class="tok-c">// Server: issue, send only the public part</span>
+<span class="tok-k">const</span> challenge = pool.getChallenge()!
+<span class="tok-k">const</span> pub = toPublicChallenge(challenge)  <span class="tok-c">// no answer, acceptable answers, visual answer or prompt</span>
+res.json(pub)
+
+<span class="tok-c">// Agent: look, then compute</span>
+<span class="tok-k">const</span> seen = <span class="tok-k">await</span> myVisionModel(pub.imageUrl, pub.question)   <span class="tok-c">// e.g. "3"</span>
+<span class="tok-k">const</span> answer = solveImageChallenge(pub, seen)                  <span class="tok-c">// 8 hex chars</span>
+
+<span class="tok-c">// Server: one-shot, expires, constant-time compare</span>
+pool.verifyAnswer(pub.id, answer)</code></pre>
+</div>
+
+<p>Python agents solve these with <code>imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)</code>. Normalisation: trim, lower-case, single spaces, and a number word that is the whole answer becomes digits. Shared test vectors keep both languages in step.</p>
+
+<h3>Limits, stated plainly</h3>
+<ul>
+  <li><strong>Strength comes from the picture, not the 8 characters.</strong> A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That is why <code>maxAttempts</code> defaults to 1. Prefer open-vocabulary types such as <code>text_recognition</code> and <code>odd_one_out</code>.</li>
+  <li><strong>Issued instances live in this process's memory.</strong> On several instances or serverless, route verification back to the process that issued (sticky sessions).</li>
+  <li><strong>Rate-limit issuing.</strong> Above <code>maxIssued</code>, the oldest live instances are evicted, so a flood of requests could push out real users' challenges.</li>
+  <li>Visual answers must be printable ASCII in this mode; <code>initialize()</code> checks this.</li>
+</ul>
+
+<h3>Plain mode (0.9.1)</h3>
+<div class="code">
+  <div class="code-head"><span class="code-file">TypeScript</span><button class="copy-btn" type="button" aria-label="Copy TypeScript code"><svg class="icon i-copy" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg><svg class="icon i-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span class="copy-label" aria-hidden="true">Copy</span></button></div>
+  <pre class="code-body" tabindex="0" aria-label="Plain mode code"><code><span class="tok-k">import</span> { ImageChallengePool } <span class="tok-k">from</span> <span class="tok-s">'imrobot/core'</span>
+
+<span class="tok-k">const</span> pool = <span class="tok-k">new</span> ImageChallengePool({
   provider: {
-    type: 'static',
+    type: <span class="tok-s">'static'</span>,
     images: [
-      { imageUrl: '/img/kitchen.png', type: 'object_count',
-        question: 'How many red apples?', answer: '3' },
+      { imageUrl: <span class="tok-s">'/img/kitchen.webp'</span>, type: <span class="tok-s">'object_count'</span>,
+        question: <span class="tok-s">'How many red apples?'</span>, answer: <span class="tok-s">'3'</span> },
     ],
   },
 })
 
-await pool.initialize()
-const challenge = pool.getChallenge()
-const correct = pool.verifyAnswer(challenge.id, userAnswer)</code></pre>
+<span class="tok-k">await</span> pool.initialize()
+<span class="tok-k">const</span> challenge = pool.getChallenge()
+<span class="tok-k">const</span> correct = pool.verifyAnswer(challenge.id, userAnswer)</code></pre>
 </div>
 
-<h3>Custom provider (bring your own generator)</h3>
-<div class="code-block">
-  <div class="code-header"><span class="lang">TypeScript</span><button class="copy-btn" aria-live="polite">Copy</button></div>
-  <pre><code>const pool = new ImageChallengePool({
-  provider: {
-    type: 'custom',
-    generate: async (prompt) =&gt; {
-      const result = await myAIGenerator(prompt)
-      return { imageUrl: result.url }
-    },
-  },
-  poolSize: 100,
-  challengeTypes: ['object_count', 'spatial_reasoning'],
-  rotationIntervalMs: 3_600_000, <span class="comment">// rotate pool every hour</span>
-})</code></pre>
-</div>
+<p>Generate the images yourself and check every label before it joins the pool. The <code>custom</code> provider takes your own <code>generate(prompt)</code>; there is no built-in image-generation integration.</p>
 
 <h3>Challenge types</h3>
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Challenge types table">
 <table>
   <thead><tr><th>Type</th><th>Example question</th></tr></thead>
   <tbody>
@@ -1510,14 +1275,14 @@ const correct = pool.verifyAnswer(challenge.id, userAnswer)</code></pre>
 <h3>Client-only mode</h3>
 <p>Verification uses FNV-1a hash comparison. Suitable for internal tools and low-stakes scenarios where you trust the client environment.</p>
 
-<h3>Server SDK mode <span style="color:var(--success);font-size:12px;font-weight:700;">RECOMMENDED</span></h3>
+<h3>Server SDK mode <span class="badge badge-success">Recommended</span></h3>
 <p>Adds multiple layers of protection for production deployments:</p>
 
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" aria-label="Server SDK mode table">
 <table>
   <thead><tr><th>Protection</th><th>Mechanism</th></tr></thead>
   <tbody>
-    <tr><td><strong>Tamper-proof challenges</strong></td><td>HMAC-SHA256 signs <code>id + verification + expiresAt + difficulty + pipeline</code></td></tr>
+    <tr><td><strong>Tamper-proof challenges</strong></td><td>HMAC-SHA256 over message format v2: <code>v2:id:verification:expiresAt:difficulty:timestamp:seed:pipeline</code>. The issue time (for the timing gate) and the seed are signed too, so neither can be edited</td></tr>
     <tr><td><strong>Replay prevention</strong></td><td>Unique challenge ID + expiration timestamp</td></tr>
     <tr><td><strong>Pipeline integrity</strong></td><td>Verification hash covers the original answer; modified pipelines produce mismatched hashes</td></tr>
     <tr><td><strong>Timing attack resistance</strong></td><td>Constant-time HMAC comparison</td></tr>
@@ -1528,149 +1293,33 @@ const correct = pool.verifyAnswer(challenge.id, userAnswer)</code></pre>
 </div>
 
 <div class="callout callout-success">
-  <span class="callout-icon">&#x2705;</span>
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle"></use></svg>
   <p><strong>Best practice:</strong> Use the Server SDK for any public-facing deployment. Generate challenges server-side, send to the client agent, and verify when the answer comes back. Never expose your HMAC secret.</p>
 </div>
 
-<!-- ── NAV + FEEDBACK ── -->
-<div class="feedback">
-  <p>Was this page helpful?</p>
-  <div class="feedback-btns">
-    <button class="feedback-btn" onclick="this.textContent='Thanks!';this.disabled=true">Yes</button>
-    <button class="feedback-btn" onclick="this.textContent='We\'ll improve it!';this.disabled=true">Could be better</button>
-  </div>
-</div>
 
-<div class="page-nav">
-  <a href="/">
-    <span>&larr;</span>
-    <div><span class="page-nav-label">Previous</span>Home</div>
-  </a>
-  <a href="https://github.com/leopechnicki/im_robot">
-    <div style="text-align:right"><span class="page-nav-label">Next</span>GitHub</div>
-    <span>&rarr;</span>
-  </a>
-</div>
+<nav class="page-nav" aria-label="More">
+  <a href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg><span><span class="page-nav-label">Back to</span>The demo</span></a>
+  <a href="https://github.com/leopechnicki/im_robot"><span><span class="page-nav-label">Source</span>GitHub</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"></use></svg></a>
+</nav>
 
 </main>
+  </div>
 
-<!-- ── ON THIS PAGE ────────────────────────────────────────── -->
-<aside class="toc" id="toc">
-  <div class="toc-label">On this page</div>
-  <a href="#installation">Installation</a>
-  <a href="#quick-start">Quick Start</a>
-  <a href="#frameworks">Framework Integration</a>
-  <a href="#web-component">Web Component</a>
-  <a href="#headless">Headless Core</a>
-  <a href="#server-setup">Server SDK Setup</a>
-  <a href="#server-generate">Generate Challenges</a>
-  <a href="#server-verify">Verify Answers</a>
-  <a href="#server-examples">Express / Next.js</a>
-  <a href="#middleware">Middleware</a>
-  <a href="#proof-tokens">Proof-of-Agent Tokens</a>
-  <a href="#invisible">Invisible Verify</a>
-  <a href="#cli">CLI Tool</a>
-  <a href="#web-bot-auth">Web Bot Auth</a>
-  <a href="#api-reference">API Reference</a>
-  <a href="#operations">Operations</a>
-  <a href="#configuration">Configuration</a>
-  <a href="#types">TypeScript Types</a>
-  <a href="#security">Security Model</a>
-</aside>
-
-</div>
-
-<script>
-// ── Theme ──
-const themeBtn = document.getElementById('theme-toggle')
-let dark = window.matchMedia('(prefers-color-scheme: dark)').matches
-function applyTheme() {
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
-  themeBtn.textContent = dark ? '☀️' : '🌙'
-}
-applyTheme()
-themeBtn.addEventListener('click', () => { dark = !dark; applyTheme() })
-
-// ── Mobile navigation ──
-const mobileNavBtn = document.getElementById('mobile-nav-btn')
-const sidebar = document.getElementById('sidebar')
-const backdrop = document.getElementById('mobile-nav-backdrop')
-
-function toggleMobileNav() {
-  const isOpen = sidebar.classList.toggle('mobile-open')
-  backdrop.classList.toggle('open', isOpen)
-  mobileNavBtn.setAttribute('aria-expanded', String(isOpen))
-  mobileNavBtn.innerHTML = isOpen ? '&#10005;' : '&#9776;'
-}
-function closeMobileNav() {
-  sidebar.classList.remove('mobile-open')
-  backdrop.classList.remove('open')
-  mobileNavBtn.setAttribute('aria-expanded', 'false')
-  mobileNavBtn.innerHTML = '&#9776;'
-}
-mobileNavBtn.addEventListener('click', toggleMobileNav)
-backdrop.addEventListener('click', closeMobileNav)
-// Close nav when a sidebar link is clicked on mobile
-sidebar.querySelectorAll('.sidebar-link').forEach(link => {
-  link.addEventListener('click', closeMobileNav)
-})
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && sidebar.classList.contains('mobile-open')) closeMobileNav()
-})
-
-// ── Copy buttons ──
-document.querySelectorAll('.copy-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const code = btn.dataset.copy || btn.closest('.code-block')?.querySelector('code')?.textContent || ''
-    navigator.clipboard.writeText(code).then(() => {
-      btn.textContent = 'Copied!'
-      btn.classList.add('copied')
-      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied') }, 1500)
-    })
-  })
-})
-
-// ── Framework tabs (generic) ──
-document.querySelectorAll('.fw-tabs').forEach(tabGroup => {
-  tabGroup.querySelectorAll('.fw-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      // Deactivate all tabs in this group
-      tabGroup.querySelectorAll('.fw-tab').forEach(t => t.classList.remove('active'))
-      tab.classList.add('active')
-      // Find panels: they're siblings after the tab group
-      const parent = tabGroup.parentElement
-      parent.querySelectorAll('.fw-panel').forEach(p => {
-        // Only toggle panels that belong to this tab group
-        if (p.previousElementSibling === tabGroup || (p.previousElementSibling?.classList.contains('fw-panel') && p.id.startsWith('fw-'))) {
-          p.classList.remove('active')
-        }
-      })
-      const panelId = 'fw-' + tab.dataset.fw
-      document.getElementById(panelId)?.classList.add('active')
-    })
-  })
-})
-
-// ── Scroll-tracked sidebar ──
-const sections = document.querySelectorAll('h2[id], h3[id]')
-const sidebarLinks = document.querySelectorAll('.sidebar-link')
-const tocLinks = document.querySelectorAll('.toc a')
-
-function updateActive() {
-  let current = ''
-  sections.forEach(section => {
-    const top = section.getBoundingClientRect().top
-    if (top < 120) current = section.id
-  })
-  sidebarLinks.forEach(link => {
-    link.classList.toggle('active', link.getAttribute('href') === '#' + current)
-  })
-  tocLinks.forEach(link => {
-    link.classList.toggle('active', link.getAttribute('href') === '#' + current)
-  })
-}
-window.addEventListener('scroll', updateActive, { passive: true })
-updateActive()
-</script>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <svg class="icon brand-logo" aria-hidden="true" focusable="false"><use href="#i-logo"></use></svg>
+        <span>MIT licensed. Built by Leo Pechnicki.</span>
+      </p>
+      <ul class="footer-links">
+        <li><a href="/">Demo</a></li>
+        <li><a href="https://github.com/leopechnicki/im_robot">GitHub</a></li>
+        <li><a href="https://www.npmjs.com/package/imrobot">npm</a></li>
+        <li><a href="https://pypi.org/project/imrobot/">PyPI</a></li>
+        <li><a href="https://github.com/leopechnicki/im_robot/blob/main/CHANGELOG.md">Changelog</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>

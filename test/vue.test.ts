@@ -91,7 +91,7 @@ describe('Vue ImRobot Component', () => {
   it('defaults to size="standard"', () => {
     const wrapper = mount(ImRobot)
     const style = wrapper.find('style')
-    expect(style.element.textContent).toContain('max-width: 420px')
+    expect(style.element.textContent).toContain('max-width: var(--imrobot-max-width, 420px)')
     expect(style.element.textContent).not.toContain('max-width: 320px')
   })
 })
