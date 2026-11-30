@@ -76,7 +76,15 @@ python -m venv venv && venv/bin/pip install imrobot==X.Y.Z PyJWT
 ```
 
 Both must pass, and the signature segment must be 43 characters (base64url of the
-32 raw HMAC bytes). Also compare `npm view imrobot@X.Y.Z readme` with the tag's
+32 raw HMAC bytes).
+
+Image challenges (JS, since 1.0.0): build an `ImageChallengePool` from `imrobot/core`
+with `pipeline: true` and one `static` entry, `await pool.initialize()`, then
+`pool.getPublicChallenge()` must have none of `answer`, `acceptableAnswers`,
+`visualAnswer`, `prompt`, `metadata`. `pool.verifyAnswer(pub.id, solveImageChallenge(pub, <visual answer>))`
+must be true once and false on a second attempt; on a fresh challenge a wrong answer
+must be false, and so must the right answer after it (`maxAttempts` 1). `npx imrobot --help`
+must run. Also compare `npm view imrobot@X.Y.Z readme` with the tag's
 `README.md`. `pypi.org/pypi/imrobot/json` is CDN-cached for up to 15 minutes; right
 after a release use `pypi.org/pypi/imrobot/X.Y.Z/json` (the npm CDN can lag a few minutes too). 0.9.1 passed all of this on
-2026-11-24.
+2026-11-24, 1.0.0 (including the image challenge checks) on 2026-11-30.
