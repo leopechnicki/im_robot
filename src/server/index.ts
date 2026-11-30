@@ -34,7 +34,7 @@ export { jwkThumbprint } from './wba-crypto'
 export type { Ed25519PublicJwk } from './wba-crypto'
 export { ProofTokenIssuer, createTokenIssuer } from './proof-token'
 export { requireAgent, createAgentRouter } from './middleware'
-export { RateLimiter } from './rate-limiter'
+export { RateLimiter, DEFAULT_RATE_LIMIT } from './rate-limiter'
 export { ChallengeAnalytics } from './analytics'
 export { ChallengeOTelExporter } from './otel-exporter'
 export type {

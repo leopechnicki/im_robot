@@ -36,6 +36,14 @@ export interface RateLimiterConfig {
 }
 
 /**
+ * The rate limit `createAgentRouter` and `createNextMiddleware` apply when
+ * `rateLimit` is not set (since 1.1.0): 30 requests per IP per minute.
+ */
+export const DEFAULT_RATE_LIMIT: Readonly<
+  Required<Pick<RateLimiterConfig, 'windowMs' | 'maxRequests'>>
+> = Object.freeze({ windowMs: 60_000, maxRequests: 30 })
+
+/**
  * Status information for a rate-limited key.
  */
 export interface RateLimiterStatus {

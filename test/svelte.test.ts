@@ -83,6 +83,31 @@ describe('Svelte 5 widget', () => {
     target.remove()
   })
 
+  it('a wrong answer issues a new challenge (one answer per challenge, since 1.1.0)', async () => {
+    const { Component, mount, unmount, flushSync } = await loadComponent()
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    let errors = 0
+    const app = mount(Component, { target, props: { onError: () => errors++ } })
+    flushSync()
+    const idOf = () =>
+      JSON.parse(
+        target.querySelector('[data-imrobot-challenge]')!.getAttribute('data-imrobot-challenge')!,
+      ).id
+    const before = idOf()
+    const input = target.querySelector('input') as HTMLInputElement
+    input.value = '1'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    flushSync()
+    ;(target.querySelector('.imrobot-btn') as HTMLButtonElement).click()
+    flushSync()
+    expect(errors).toBe(1)
+    expect(idOf()).not.toBe(before)
+    expect(target.textContent).toContain('Failed')
+    unmount(app)
+    target.remove()
+  })
+
   it('declares the Svelte 5 peer range the runes component needs', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'))
     expect(pkg.peerDependencies.svelte).toBe('>=5.0.0')

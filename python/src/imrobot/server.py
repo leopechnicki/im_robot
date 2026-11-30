@@ -89,15 +89,16 @@ def _nonce_length(difficulty: Difficulty) -> int:
 
 
 # Op factories mirror the JS ``challenge.ts`` list one-to-one.
+# Since 1.1.0 the collapsing ops (length, vowel_count, char_code_sum,
+# count_chars) are no longer generated: they made answers small and guessable.
+# They still execute, so older challenges still verify.
 def _easy_factories() -> list[Any]:
     return [
         lambda _val: {"op": "reverse"},
         lambda _val: {"op": "to_upper"},
         lambda _val: {"op": "to_lower"},
         lambda _val: {"op": "sort_chars"},
-        lambda _val: {"op": "length"},
         lambda _val: {"op": "slice_alternate"},
-        lambda _val: {"op": "vowel_count"},
         lambda _val: {"op": "atbash"},
     ]
 
@@ -111,23 +112,15 @@ def _medium_factories() -> list[Any]:
         end = _random_int(start + 4, max_end)
         return {"op": "substring", "start": start, "end": end}
 
-    def _count_chars(val: str) -> Operation:
-        chars = list(dict.fromkeys(val))  # unique, preserve order
-        if not chars:
-            return {"op": "length"}
-        return {"op": "count_chars", "char": _pick(chars)}
-
     return [
         *_easy_factories(),
         lambda _val: {"op": "base64_encode"},
         lambda _val: {"op": "rot13"},
         lambda _val: {"op": "hex_encode"},
-        lambda _val: {"op": "char_code_sum"},
         _substring,
         lambda _val: {"op": "consonant_extract"},
         lambda _val: {"op": "run_length_encode"},
         lambda _val: {"op": "caesar", "shift": _random_int(1, 25)},
-        _count_chars,
     ]
 
 
@@ -211,11 +204,28 @@ def _build_pipeline(seed: str, difficulty: Difficulty, sha256: bool = False) -> 
             op: Operation = {"op": "sha256"}
         else:
             op = _pick(factories)(current)
+        nxt = execute_pipeline(current, [op])
+        # An op that would shrink the value below _MIN_LIVE_LENGTH is swapped
+        # for a reverse: a tiny value has a guessable hash (mirrors challenge.ts).
+        if len(nxt) < _MIN_LIVE_LENGTH and op["op"] != "sha256":
+            op = {"op": "reverse"}
+            nxt = execute_pipeline(current, [op])
         pipeline.append(op)
-        current = execute_pipeline(current, [op])
+        current = nxt
     if sha256 and not any(o["op"] == "sha256" for o in pipeline):
         pipeline.append({"op": "sha256"})
+    # Every pipeline ends in a high-entropy step (since 1.1.0); FNV-1a because
+    # every solver has it. A pipeline already ending in a hash keeps its ending.
+    if pipeline[-1]["op"] not in HIGH_ENTROPY_TAILS:
+        pipeline.append({"op": "fnv1a_hash"})
     return pipeline
+
+
+#: Shortest value a generated step may leave behind (since 1.1.0).
+_MIN_LIVE_LENGTH = 6
+
+#: Ops whose output is a hash: a pipeline ending in one needs no extra tail.
+HIGH_ENTROPY_TAILS = frozenset({"fnv1a_hash", "hash_chain", "sha256"})
 
 
 def _now_ms() -> int:
@@ -292,6 +302,28 @@ class InMemoryReplayGuard(ChallengeReplayGuard):
         return True
 
 
+class _SpentChallenges:
+    """Built-in spent-id store for ``single_use``: id -> expiresAt.
+
+    An id is kept until its challenge expires (after that the expiry check
+    refuses it anyway); expired ids are swept as the dict grows, so no timer is
+    needed. One process only: several workers need a shared ``replay_guard``.
+    """
+
+    def __init__(self) -> None:
+        self._ids: dict[str, int] = {}
+        self._sweep_at = 1024
+
+    def mark_used(self, challenge_id: str, expires_at: int, now: int) -> bool:
+        if challenge_id in self._ids:
+            return False
+        if len(self._ids) >= self._sweep_at:
+            self._ids = {k: e for k, e in self._ids.items() if e >= now}
+            self._sweep_at = max(1024, len(self._ids) * 2)
+        self._ids[challenge_id] = expires_at
+        return True
+
+
 # ---------------------------------------------------------------------------
 # VerifyResult
 # ---------------------------------------------------------------------------
@@ -335,10 +367,19 @@ class ImRobotVerifier:
         sha256: bool = False,
         min_solve_ms: int = 0,
         max_solve_ms: Optional[int] = None,
+        single_use: bool = True,
     ) -> None:
         """``sha256``: put one real SHA-256 step in every pipeline (solvers older
         than 0.9 cannot run it). ``min_solve_ms`` / ``max_solve_ms``: timing gate,
         measured on the server clock from the HMAC-signed issue time.
+
+        ``single_use`` (default ``True``, since 1.1.0): one answer per challenge.
+        The first answer that passes the HMAC, expiry and timing checks spends
+        the challenge, right or wrong; later answers get ``reason: "replay"``.
+        Spent ids go to ``replay_guard`` when given, else to a built-in
+        in-memory store (one process). ``single_use=False`` restores the 1.0
+        behaviour: wrong answers may be retried, and ``replay_guard`` only
+        records correct answers.
         """
         if not secret or len(secret.strip()) < 16:
             raise ValueError("ImRobotVerifier: secret must be at least 16 non-whitespace characters")
@@ -355,6 +396,8 @@ class ImRobotVerifier:
         self._difficulty: Difficulty = difficulty
         self._ttl = _check_ttl(ttl)
         self._replay_guard = replay_guard
+        self._single_use = single_use
+        self._spent = _SpentChallenges()
 
     def _build_signature_message(self, c: Any, expires_at: int) -> str:
         """HMAC message format v2 (imrobot 0.9), identical to the JS verifier.
@@ -426,12 +469,22 @@ class ImRobotVerifier:
         if self._max_solve_ms is not None and elapsed > self._max_solve_ms:
             return {"valid": False, "reason": "too_slow", "elapsed": elapsed}
 
-        # 4. Fast verification hash (HMAC-protected), constant time
+        # 4. Single use: spend the challenge before looking at the answer, so a
+        # wrong guess cannot be followed by another one on the same challenge.
+        if self._single_use:
+            if self._replay_guard is not None:
+                first = self._replay_guard.mark_used(challenge["id"])
+            else:
+                first = self._spent.mark_used(challenge["id"], challenge["expiresAt"], now)
+            if not first:
+                return {"valid": False, "reason": "replay"}
+
+        # 5. Fast verification hash (HMAC-protected), constant time
         expected_verification = fnv1a(f"{answer}:{challenge['id']}")
         if not constant_time_equal(expected_verification, challenge["verification"]):
             return {"valid": False, "reason": "wrong_answer"}
 
-        # 4. Re-execute pipeline
+        # 6. Re-execute pipeline
         try:
             expected_answer = execute_pipeline(challenge["seed"], challenge["pipeline"])
         except Exception:
@@ -439,8 +492,8 @@ class ImRobotVerifier:
         if not constant_time_equal(answer, expected_answer):
             return {"valid": False, "reason": "tampered"}
 
-        # 5. Replay
-        if self._replay_guard is not None:
+        # 1.0 behaviour (single_use=False): record only correct answers.
+        if not self._single_use and self._replay_guard is not None:
             allowed = self._replay_guard.mark_used(challenge["id"])
             if not allowed:
                 return {"valid": False, "reason": "replay"}
@@ -684,6 +737,7 @@ def create_verifier(
     sha256: bool = False,
     min_solve_ms: int = 0,
     max_solve_ms: Optional[int] = None,
+    single_use: bool = True,
 ) -> ImRobotVerifier:
     """Convenience wrapper matching the JS ``createVerifier`` factory."""
     return ImRobotVerifier(
@@ -694,6 +748,7 @@ def create_verifier(
         sha256=sha256,
         min_solve_ms=min_solve_ms,
         max_solve_ms=max_solve_ms,
+        single_use=single_use,
     )
 
 

@@ -7,11 +7,7 @@ import {
   formatOperationNL,
   formatPipelineNL,
 } from '../src/core/operations'
-import {
-  generateChallenge,
-  verifyAnswer,
-  createToken,
-} from '../src/core/challenge'
+import { generateChallenge, verifyAnswer, createToken } from '../src/core/challenge'
 import { solveChallenge } from '../src/core/solver'
 import { fnv1a } from '../src/core/hash'
 import { SUSPICIOUS_THRESHOLD_MS } from '../src/core/types'
@@ -67,9 +63,7 @@ describe('operations', () => {
   })
 
   it('substring', () => {
-    expect(
-      executeOperation('abcdefgh', { op: 'substring', start: 2, end: 5 }),
-    ).toBe('cde')
+    expect(executeOperation('abcdefgh', { op: 'substring', start: 2, end: 5 })).toBe('cde')
   })
 
   it('repeat', () => {
@@ -77,15 +71,13 @@ describe('operations', () => {
   })
 
   it('replace', () => {
-    expect(
-      executeOperation('aabaa', { op: 'replace', search: 'a', replacement: 'x' }),
-    ).toBe('xxbxx')
+    expect(executeOperation('aabaa', { op: 'replace', search: 'a', replacement: 'x' })).toBe(
+      'xxbxx',
+    )
   })
 
   it('pad_start', () => {
-    expect(
-      executeOperation('abc', { op: 'pad_start', length: 6, fill: '0' }),
-    ).toBe('000abc')
+    expect(executeOperation('abc', { op: 'pad_start', length: 6, fill: '0' })).toBe('000abc')
   })
 
   // --- New operations ---
@@ -147,10 +139,7 @@ describe('operations', () => {
 
 describe('executePipeline', () => {
   it('chains operations correctly', () => {
-    const pipeline: Operation[] = [
-      { op: 'to_upper' },
-      { op: 'reverse' },
-    ]
+    const pipeline: Operation[] = [{ op: 'to_upper' }, { op: 'reverse' }]
     expect(executePipeline('hello', pipeline)).toBe('OLLEH')
   })
 
@@ -166,9 +155,7 @@ describe('formatOperation', () => {
   })
 
   it('formats parameterized operations', () => {
-    expect(formatOperation({ op: 'substring', start: 2, end: 5 })).toBe(
-      'substring(2, 5)',
-    )
+    expect(formatOperation({ op: 'substring', start: 2, end: 5 })).toBe('substring(2, 5)')
     expect(formatOperation({ op: 'repeat', times: 3 })).toBe('repeat(3)')
   })
 
@@ -184,10 +171,7 @@ describe('formatOperation', () => {
 
 describe('formatPipeline', () => {
   it('formats full pipeline', () => {
-    const result = formatPipeline('abc123', [
-      { op: 'reverse' },
-      { op: 'to_upper' },
-    ])
+    const result = formatPipeline('abc123', [{ op: 'reverse' }, { op: 'to_upper' }])
     expect(result).toContain('seed: "abc123"')
     expect(result).toContain('1. reverse()')
     expect(result).toContain('2. to_upper()')
@@ -266,10 +250,7 @@ describe('formatOperationNL', () => {
 
 describe('formatPipelineNL', () => {
   it('includes the seed and all steps', () => {
-    const result = formatPipelineNL('abc123', [
-      { op: 'reverse' },
-      { op: 'to_upper' },
-    ])
+    const result = formatPipelineNL('abc123', [{ op: 'reverse' }, { op: 'to_upper' }])
     expect(result).toContain('abc123')
     // Should have step numbers
     expect(result).toContain('1:')
@@ -280,11 +261,7 @@ describe('formatPipelineNL', () => {
     const results = new Set<string>()
     for (let i = 0; i < 20; i++) {
       results.add(
-        formatPipelineNL('seed', [
-          { op: 'reverse' },
-          { op: 'to_upper' },
-          { op: 'hex_encode' },
-        ]),
+        formatPipelineNL('seed', [{ op: 'reverse' }, { op: 'to_upper' }, { op: 'hex_encode' }]),
       )
     }
     expect(results.size).toBeGreaterThanOrEqual(2)
@@ -335,13 +312,14 @@ describe('generateChallenge', () => {
   it('respects difficulty setting', () => {
     const easy = generateChallenge({ difficulty: 'easy' })
     expect(easy.difficulty).toBe('easy')
+    // 2-3 transforms, plus the high-entropy tail when the last one isn't a hash
     expect(easy.pipeline.length).toBeGreaterThanOrEqual(2)
-    expect(easy.pipeline.length).toBeLessThanOrEqual(3)
+    expect(easy.pipeline.length).toBeLessThanOrEqual(4)
 
     const hard = generateChallenge({ difficulty: 'hard' })
     expect(hard.difficulty).toBe('hard')
     expect(hard.pipeline.length).toBeGreaterThanOrEqual(5)
-    expect(hard.pipeline.length).toBeLessThanOrEqual(7)
+    expect(hard.pipeline.length).toBeLessThanOrEqual(8)
   })
 
   it('respects custom ttl setting', () => {

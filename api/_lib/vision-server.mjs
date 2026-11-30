@@ -222,7 +222,7 @@ function executeOperation(input, op) {
       if (!_sha256HashDeprecationWarned) {
         _sha256HashDeprecationWarned = true;
         console.warn(
-          "[im_robot] The { op: 'sha256_hash' } operation is deprecated and will be removed in a future major version. Use { op: 'hash_chain', rounds: 1 } for single-pass FNV-1a hashing, or { op: 'fnv1a_hash' } for a fast non-cryptographic hash. See https://github.com/leopechnicki/im_robot for migration details."
+          "[im_robot] The { op: 'sha256_hash' } operation is deprecated and will be removed in imrobot 2.0. Use { op: 'hash_chain', rounds: 1 } for single-pass FNV-1a hashing, or { op: 'fnv1a_hash' } for a fast non-cryptographic hash. See https://github.com/leopechnicki/im_robot for migration details."
         );
       }
       return syncHash256(input);

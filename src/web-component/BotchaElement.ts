@@ -163,6 +163,9 @@ export class ImRobotElement extends HTMLElement {
         }),
       )
     } else {
+      // One answer per challenge (since 1.1.0): a wrong answer gets a fresh
+      // challenge, so guesses can't be repeated against the same pipeline.
+      this.handleRetry()
       this.status = 'failed'
       this.dispatchEvent(
         new CustomEvent('imrobot-error', {

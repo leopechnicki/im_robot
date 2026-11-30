@@ -72,7 +72,7 @@ describe('replayGuard + verifier integration', () => {
     expect(guard.isUsed(challenge.id)).toBe(true)
   })
 
-  it('verifier without replay guard allows duplicate verifications', async () => {
+  it('verifier without replay guard rejects a duplicate verification (singleUse default)', async () => {
     const verifier = createVerifier({
       secret: 'integration-test-secret-16-chars',
     })
@@ -83,10 +83,21 @@ describe('replayGuard + verifier integration', () => {
     const first = await verifier.verify(challenge, answer)
     const second = await verifier.verify(challenge, answer)
     expect(first.valid).toBe(true)
-    expect(second.valid).toBe(true)
+    expect(second).toEqual({ valid: false, reason: 'replay' })
   })
 
-  it('wrong answer is rejected before replay check', async () => {
+  it('singleUse: false without a guard allows duplicate verifications (1.0 behaviour)', async () => {
+    const verifier = createVerifier({
+      secret: 'integration-test-secret-16-chars',
+      singleUse: false,
+    })
+    const challenge = await verifier.generate()
+    const answer = solveChallenge(challenge)
+    expect((await verifier.verify(challenge, answer)).valid).toBe(true)
+    expect((await verifier.verify(challenge, answer)).valid).toBe(true)
+  })
+
+  it('a wrong answer spends the challenge in the given replay guard (singleUse default)', async () => {
     guard = new ChallengeReplayGuard()
     const verifier = createVerifier({
       secret: 'integration-test-secret-16-chars',
@@ -98,7 +109,23 @@ describe('replayGuard + verifier integration', () => {
     const result = await verifier.verify(challenge, 'wrong-answer')
     expect(result.valid).toBe(false)
     expect(result.reason).toBe('wrong_answer')
-    // Challenge should NOT be marked as used on failed verification
+    expect(guard.isUsed(challenge.id)).toBe(true)
+    // The right answer can no longer win this challenge.
+    expect(await verifier.verify(challenge, solveChallenge(challenge))).toEqual({
+      valid: false,
+      reason: 'replay',
+    })
+  })
+
+  it('singleUse: false: a wrong answer does not mark the challenge used', async () => {
+    guard = new ChallengeReplayGuard()
+    const verifier = createVerifier({
+      secret: 'integration-test-secret-16-chars',
+      replayGuard: guard,
+      singleUse: false,
+    })
+    const challenge = await verifier.generate()
+    expect((await verifier.verify(challenge, 'wrong-answer')).reason).toBe('wrong_answer')
     expect(guard.isUsed(challenge.id)).toBe(false)
   })
 })
@@ -110,14 +137,20 @@ import { requireAgent } from '../src/server/middleware'
 import type { MiddlewareRequest, MiddlewareResponse } from '../src/server/middleware'
 
 describe('getClientIp via requireAgent rate limiting', () => {
-  function createMockReq(headers: Record<string, string | string[] | undefined> = {}): MiddlewareRequest {
+  function createMockReq(
+    headers: Record<string, string | string[] | undefined> = {},
+  ): MiddlewareRequest {
     return {
       headers,
       ip: '127.0.0.1',
     }
   }
 
-  function createMockRes(): MiddlewareResponse & { statusCode: number; body: unknown; headersSent: Record<string, string | number> } {
+  function createMockRes(): MiddlewareResponse & {
+    statusCode: number
+    body: unknown
+    headersSent: Record<string, string | number>
+  } {
     const res = {
       statusCode: 0,
       body: null as unknown,
@@ -294,7 +327,7 @@ describe('XSS single-quote escaping in web component', () => {
     // Import the class and test the private method through the rendered challenge JSON attribute
     // The render method uses: challengeJson.replace(/'/g, '&#39;')
     // Let's verify the pattern directly
-    const input = "test'value\"with<special>&chars"
+    const input = 'test\'value"with<special>&chars'
     const escaped = input
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -302,7 +335,7 @@ describe('XSS single-quote escaping in web component', () => {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;')
 
-    expect(escaped).toBe("test&#39;value&quot;with&lt;special&gt;&amp;chars")
+    expect(escaped).toBe('test&#39;value&quot;with&lt;special&gt;&amp;chars')
     expect(escaped).not.toContain("'")
     expect(escaped).not.toContain('"')
     expect(escaped).not.toContain('<')
@@ -375,19 +408,13 @@ import { resolve } from 'node:path'
 
 describe('Svelte component import fix', () => {
   it('does not use self-referential imrobot/core import', () => {
-    const svelteSource = readFileSync(
-      resolve(__dirname, '../src/svelte/ImRobot.svelte'),
-      'utf-8',
-    )
+    const svelteSource = readFileSync(resolve(__dirname, '../src/svelte/ImRobot.svelte'), 'utf-8')
     expect(svelteSource).not.toContain("from 'imrobot/core'")
     expect(svelteSource).not.toContain('from "imrobot/core"')
   })
 
   it('does not use self-referential imrobot import', () => {
-    const svelteSource = readFileSync(
-      resolve(__dirname, '../src/svelte/ImRobot.svelte'),
-      'utf-8',
-    )
+    const svelteSource = readFileSync(resolve(__dirname, '../src/svelte/ImRobot.svelte'), 'utf-8')
     // Should not import from bare 'imrobot' — should use relative path
     // Check for standalone 'imrobot' imports (not 'imrobot/core' or 'imrobot/server')
     const lines = svelteSource.split('\n')
@@ -402,10 +429,7 @@ describe('Svelte component import fix', () => {
   })
 
   it('uses relative imports for core, styles, and screenshot-shield', () => {
-    const svelteSource = readFileSync(
-      resolve(__dirname, '../src/svelte/ImRobot.svelte'),
-      'utf-8',
-    )
+    const svelteSource = readFileSync(resolve(__dirname, '../src/svelte/ImRobot.svelte'), 'utf-8')
     // Should use relative path imports
     expect(svelteSource).toContain("from '../core/index'")
     expect(svelteSource).toContain("from '../styles'")

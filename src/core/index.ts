@@ -54,4 +54,5 @@ export type {
   PublicImageChallenge,
   ImagePipelineOptions,
   ImageChallengePoolStats,
+  ImageChallengeImage,
 } from './image-challenge'

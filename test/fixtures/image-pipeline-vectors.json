@@ -1,5 +1,5 @@
 {
-  "description": "imrobot image pipeline-mode vectors, produced by the JS reference (src/core/image-pipeline.ts). answer = executePipeline(seed + \":\" + normalise(visualAnswer), pipeline). Normalise: trim, lower-case, collapse whitespace, a whole-answer number word -> digits.",
+  "description": "imrobot image pipeline-mode vectors, produced by the JS reference (src/core/image-pipeline.ts). answer = executePipeline(seed + \":\" + normalise(visualAnswer), pipeline). Normalise: trim, lower-case, collapse whitespace, a whole-answer number word -> digits. multiVectors (1.1.0, multi-image): each answer normalised on its own, joined with \"|\", input = seed + \":\" + joined.",
   "vectors": [
     {
       "seed": "9c41e07b2fd358a6",
@@ -804,6 +804,94 @@
       "normalisedInput": "9c41e07b2fd358a6:10",
       "beforeTruncation": "62f2498ed8db933840b250f849476ecb460aba1e297de266750e51a693dbf771",
       "answer": "62f2498e"
+    }
+  ],
+  "multiVectors": [
+    {
+      "seed": "5be0d1c39a7e2f40",
+      "pipeline": [
+        {
+          "op": "rot13"
+        },
+        {
+          "op": "rot13"
+        },
+        {
+          "op": "hex_encode"
+        },
+        {
+          "op": "sha256"
+        },
+        {
+          "op": "substring",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "visualAnswers": [
+        "3",
+        "Robot",
+        " the light  bulb "
+      ],
+      "normalisedInput": "5be0d1c39a7e2f40:3|robot|the light bulb",
+      "answer": "5693b91d"
+    },
+    {
+      "seed": "0f9e8d7c6b5a4932",
+      "pipeline": [
+        {
+          "op": "reverse"
+        },
+        {
+          "op": "sha256"
+        },
+        {
+          "op": "substring",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "visualAnswers": [
+        "Twelve",
+        "red"
+      ],
+      "normalisedInput": "0f9e8d7c6b5a4932:12|red",
+      "answer": "dbc9e7ca"
+    },
+    {
+      "seed": "a1b2c3d4e5f60718",
+      "pipeline": [
+        {
+          "op": "caesar",
+          "shift": 25
+        },
+        {
+          "op": "base64_encode"
+        },
+        {
+          "op": "base64_encode"
+        },
+        {
+          "op": "hex_encode"
+        },
+        {
+          "op": "sha256"
+        },
+        {
+          "op": "substring",
+          "start": 0,
+          "end": 8
+        }
+      ],
+      "visualAnswers": [
+        "7",
+        "PIXEL",
+        "banana",
+        "harbor",
+        "four"
+      ],
+      "normalisedInput": "a1b2c3d4e5f60718:7|pixel|banana|harbor|4",
+      "answer": "0ff198ba"
     }
   ]
 }

@@ -99,6 +99,10 @@ export const ImRobot = defineComponent({
         const token = createToken(challenge.value, trimmed, startTime.value)
         emit('verified', token)
       } else {
+        // One answer per challenge (since 1.1.0): a wrong answer gets a fresh
+        // challenge, so guesses can't be repeated against the same pipeline.
+        refreshChallenge()
+        startCountdown()
         status.value = 'failed'
         emit('error', new Error('Verification failed'))
       }

@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+**Hardening after an outside review.** Lex (a review bot) found that a blind guess passed too often: a duel
+answer was "1" in 12% of medium challenges, a wrong answer could be retried on the same challenge until it
+expired, and the demo's image answers could be read out of its bundle. 1.1.0 closes those holes.
+
+Why a minor and not a major: the public API is unchanged and nothing was removed. What changes is the default
+security behaviour of the server side (one attempt per challenge, rate limits on the built-in endpoints). Each
+new default has a documented opt-out that restores 1.0 behaviour exactly (`singleUse: false`, `rateLimit: false`).
+A client that retried a wrong answer on the same challenge, or sent more than 30 requests a minute from one IP to
+the built-in endpoints, sees a different result. Read "Changed" before upgrading.
+
+### Changed
+
+- **Duel answers no longer collapse to a small number.** Generated pipelines never use the counting ops
+  (`length`, `vowel_count`, `char_code_sum`, `count_chars`), an op that would leave fewer than 6 characters is
+  replaced by `reverse`, and every pipeline ends in a high-entropy step (`fnv1a_hash` is appended unless it already
+  ends in `fnv1a_hash`, `hash_chain` or `sha256`). Over 10,000 challenges per mode, no answer is a 1- or 2-digit
+  number and "always answer 1" never passes (it passed 10-12% of easy and medium challenges in 1.0.0). Pipelines are
+  one op longer. The removed ops still execute, so older challenges and custom pipelines keep working. Mirrored in Python.
+- **One attempt per challenge** (`singleUse`, default `true`; Python `single_use=True`). The verifier spends a
+  challenge on its first answer, right or wrong; a second try returns `reason: 'replay'`. Only after the HMAC,
+  expiry and timing checks pass, so forged or too-fast requests spend nothing. Spent ids live in the process until
+  the challenge expires, or in your `replayGuard` when one is set. `singleUse: false` restores 1.0.
+- **Rate limit on by default** for the endpoints imrobot serves: `createAgentRouter`, the Next.js middleware's
+  challenge/verify routes, and the Python `create_imrobot_router` (`DEFAULT_RATE_LIMIT`: 30 requests per 60 s per
+  IP; over it, 429 with `Retry-After`). `rateLimit: false` / `rate_limit=False` turns it off. `requireAgent` is
+  unchanged (limits only when configured). An explicit `rateLimit` on the Next.js middleware still covers every request.
+- **Widgets** (React, Vue, Svelte, web component) fetch a new challenge after a wrong answer.
+- `ImageChallengePool`: wider prompt templates (12 objects, 11 colours, 12 scenes, 16 words; counts easy 1-4,
+  medium 2-9, hard 3-12), and a generated pool uses all six challenge types by default (was count, spatial and colour).
+- Client IP for rate limiting falls back to `req.socket.remoteAddress` when `req.ip` is unset (plain Node `http`).
+
+### Added
+
+- `ImageChallengePool` **multi-image mode**: `pipeline: { imagesPerChallenge: 2-5 }`. The public challenge lists
+  every image in `images`; the answer is the pipeline run on all answers joined with `|`; one wrong image fails it.
+  `solveImageChallenge` / `computeImageAnswer` accept an array, `joinVisualAnswers` and `IMAGE_MULTI_INPUT_FORMAT`
+  are exported. On the demo pool the best blind guess drops from 20.9% (one image) to 0.5% (three images).
+  Cross-language vectors gain `multiVectors`.
+- `DEFAULT_RATE_LIMIT` export (`imrobot/server`, Python `imrobot.fastapi`); `rate_limit` and `single_use` options on
+  the FastAPI router.
+- Demo: the vision card asks three images per challenge; its server issues sealed one-time image links, spends each
+  challenge before comparing, and throttles per IP. The built site carries no pool data (a CI test greps the build).
+
+### Deprecated
+
+- `sha256_hash` is an alias of `fnv1a_cascade` (a 64-hex cascaded FNV-1a, never SHA-256) and is **removed in
+  imrobot 2.0**. Use `fnv1a_cascade` for the same output, or `sha256` for a real SHA-256 step. It is kept in 1.x so
+  older challenges still verify; nothing in imrobot calls it SHA-256.
+
+### Notes
+
+- The npm and PyPI packages ship **no image pool**. The demo's pool lives in the repository
+  (`demo/server/pool/`), is public because the demo is open source, and is not meant to be reused: a public pool
+  can be matched picture-to-answer without looking. Bring your own private pool.
+
 ## [1.0.0] - 2026-11-30
 
 **Image Challenges: vision + pipeline mode.** 1.0.0 marks the public API as stable: from here on, breaking

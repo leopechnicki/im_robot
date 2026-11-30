@@ -59,6 +59,18 @@ describe('Vue ImRobot Component', () => {
     expect(wrapper.emitted('error')).toBeTruthy()
   })
 
+  it('a wrong answer issues a new challenge (one answer per challenge, since 1.1.0)', async () => {
+    const wrapper = mount(ImRobot)
+    const idOf = () =>
+      JSON.parse(wrapper.find('[data-imrobot-challenge]').attributes('data-imrobot-challenge')!).id
+    const before = idOf()
+    await wrapper.find('input').setValue('1')
+    await wrapper.find('.imrobot-btn').trigger('click')
+    expect(idOf()).not.toBe(before)
+    expect(wrapper.text()).toContain('Failed')
+    wrapper.unmount()
+  })
+
   it('respects difficulty prop', () => {
     const wrapper = mount(ImRobot, { props: { difficulty: 'hard' } })
     const el = wrapper.find('[data-imrobot-challenge]')

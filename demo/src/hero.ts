@@ -34,7 +34,7 @@ const WRONG_LINES = [
   'Wrong hash. Right spirit.',
   "Very human answer. That's the problem.",
   'Close. In the way Mars is close.',
-  "sha256 doesn't do partial credit.",
+  "Hashes don't do partial credit.",
 ]
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>

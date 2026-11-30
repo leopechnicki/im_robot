@@ -87,6 +87,19 @@ describe('Web Component ImRobotElement', () => {
     expect(handler).toHaveBeenCalled()
   })
 
+  it('a wrong answer issues a new challenge (one answer per challenge, since 1.1.0)', () => {
+    const el = createElement()
+    const first = el.getChallenge()
+    el.submitAnswer('1')
+    const second = el.getChallenge()
+    expect(second.id).not.toBe(first.id)
+    // the right answer to the spent challenge no longer verifies
+    const handler = vi.fn()
+    el.addEventListener('imrobot-verified', handler)
+    el.submitAnswer(solveChallenge(first))
+    expect(handler).not.toHaveBeenCalled()
+  })
+
   it('respects difficulty attribute', () => {
     const el = createElement({ difficulty: 'hard' })
     const challenge = el.getChallenge()

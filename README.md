@@ -170,10 +170,9 @@ Protect your API endpoints with framework-agnostic middleware. Verified agents r
 ```ts
 import { requireAgent, createAgentRouter } from 'imrobot/server'
 
-// Mount challenge/verify endpoints with rate limiting
+// Mount challenge/verify endpoints (rate limited by default since 1.1.0: 30 requests/min per IP)
 const router = createAgentRouter({
   secret: process.env.IMROBOT_SECRET!,
-  rateLimit: { windowMs: 60_000, maxRequests: 30 },
 })
 app.get('/imrobot/challenge', router.challenge)
 app.post('/imrobot/verify', router.verify)
@@ -292,6 +291,8 @@ A single handler routes both `GET` (challenge) and `POST` (verify) on the same r
 ### Rate limiting
 
 Both `createAgentRouter` and `requireAgent` support built-in rate limiting to protect against brute-force attacks and request flooding. The rate limiter is in-memory with zero external dependencies.
+
+**On by default since 1.1.0** where imrobot serves its own endpoints: `createAgentRouter`, the Next.js `createNextMiddleware` (its `GET /challenge` and `POST /verify` only) and the Python `create_imrobot_router` limit each IP to `DEFAULT_RATE_LIMIT` (30 requests per 60 s; challenge and verify share the budget). Pass your own `rateLimit` to change it, or `rateLimit: false` (Python: `rate_limit=False`) to turn it off, for example when a gateway already limits. `requireAgent` guards your own routes, so it still limits only when you pass `rateLimit`. The Hono adapter and the Next.js Pages handler have no built-in limiter; put one in front of them. The counters live in the process: with several instances, each one counts on its own.
 
 ```ts
 import { createAgentRouter } from 'imrobot/server'
@@ -612,7 +613,7 @@ Every operation has 3–4 distinct phrasings that are randomly selected on each 
 | `slice_alternate()`  | Keep every other character            | `"abcdef"` → `"ace"`            |
 | `fnv1a_hash()`       | FNV-1a hash of the string             | `"test"` → `"afd071e5"`         |
 | `length()`           | String length as string               | `"hello"` → `"5"`               |
-| `sha256_hash()`      | Deprecated name: cascaded FNV-1a, NOT SHA-256 (256-bit output) | deterministic 64-char hex |
+| `sha256_hash()`      | Deprecated alias of `fnv1a_cascade` (cascaded FNV-1a, NOT SHA-256), removed in 2.0 | deterministic 64-char hex |
 | `sha256()`           | Real SHA-256 of the UTF-8 bytes (opt-in, `sha256: true`) | `"abc"` → `"ba7816bf…15ad"` |
 | `byte_xor(key[])`    | XOR each byte with key array          | byte-level encryption           |
 | `hash_chain(rounds)` | Iterated FNV-1a hash                  | cascaded hashing                |
@@ -657,9 +658,11 @@ exactly `getTheme('light' | 'dark')`.
 
 ### Difficulty levels
 
-- **easy**: 2-3 simple operations (reverse, case, sort, length, slice_alternate, vowel_count, atbash)
-- **medium**: 3-5 operations including encoding, extraction, caesar, char counting, consonant_extract, run_length_encode
-- **hard**: 5-7 operations including XOR encoding, hashing, replacement, padding, cascaded FNV-1a (256-bit), byte XOR, hash chains, nibble swap, and bit rotate
+- **easy**: 2-3 simple operations (reverse, case, sort, slice_alternate, atbash)
+- **medium**: 3-5 operations, adding encoding, substring extraction, caesar, consonant_extract, run_length_encode
+- **hard**: 5-7 operations, adding XOR encoding, hashing, replacement, padding, cascaded FNV-1a (256-bit), byte XOR, hash chains, nibble swap, and bit rotate
+
+Since 1.1.0 every pipeline ends in a hash: when the last operation isn't already `fnv1a_hash`, `hash_chain` or `sha256`, an `fnv1a_hash` step is appended. The generator no longer emits the counting ops (`length`, `vowel_count`, `char_code_sum`, `count_chars`), and no step may shrink the value below 6 characters. Counting ops gave short answers that a fixed guess could hit: in 1.0.0, always answering `1` passed 12% of medium challenges. Over 10,000 challenges per mode the best fixed guess now passes under 0.1% of them. The counting ops still execute, so a challenge issued by 1.0.x still verifies.
 
 ## Server verification
 
@@ -678,6 +681,12 @@ const verifier = createVerifier({
 const challenge = await verifier.generate()
 const result = await verifier.verify(challenge, agentAnswer)
 ```
+
+#### One attempt per challenge (since 1.1.0)
+
+Every verifier spends a challenge on its first answer, right or wrong (`singleUse`, default `true`). A second `verify()` of the same challenge returns `{ valid: false, reason: 'replay' }`, so a client can't try answers one by one against one challenge. The challenge is spent only after the HMAC, expiry and timing checks pass, so a forged or too-fast request costs nothing. The widgets fetch a new challenge after a wrong answer. Python: `create_verifier(secret, single_use=True)` (the default) and `create_imrobot_router(..., single_use=True)`.
+
+Spent ids are kept in the process until the challenge expires (no timer, safe on serverless). With several instances, pass a shared `replayGuard` (anything with `markUsed(id)`); the verifier then records spent ids there instead. `singleUse: false` brings back the 1.0 behaviour: unlimited tries until the TTL, and the replay guard sees only correct answers.
 
 #### Replay protection
 
@@ -891,11 +900,15 @@ pool.verifyAnswer(pub.id, answer)
 
 Python agents can solve these with `imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)`. The normalisation is: trim, lower-case, single spaces, and a number word that is the whole answer becomes digits. Shared test vectors keep both languages in step (`test/fixtures/image-pipeline-vectors.json`).
 
+**Several images per challenge (since 1.1.0).** `pipeline: { imagesPerChallenge: 3 }` (1-5, default 1) issues three different pool images per challenge. The public challenge carries them all in `images` (in answer order; the first one is also in `imageUrl`). The agent answers every image, normalises each answer, joins them with `|` (`3|robot|banana`) and runs the pipeline on `seed + ':' + joined`. `solveImageChallenge(pub, ['3', 'robot', 'banana'])` and `computeImageAnswer` accept the array; in Python, `execute_pipeline(seed + ":" + "|".join(answers), pipeline)`. One wrong image fails the challenge. `getChallenge()` returns null while the pool holds fewer images than that. On the demo's pool, a blind guesser that knows the answer distribution per question type passes 20.9% of one-image challenges, 3.7% with two images and 0.5% with three (10,000 issued challenges each, `test/image-multi.test.ts`).
+
+The built-in prompt templates cover a wider answer space since 1.1.0 (12 objects, 11 colours, 12 scenes, 16 words; counts easy 1-4, medium 2-9, hard 3-12), and a generated pool uses all six types by default.
+
 Limits, stated plainly:
 
-- **The pool, its answers and `verifyAnswer` stay on the server.** Send the client `toPublicChallenge(c)` and nothing else. Serve images from URLs that say nothing about the answer: no answer or prompt in the file name, path or metadata, and ideally a new opaque URL per issue. The demo's server (`demo/server/vision-api.ts`) is a worked example: sealed per-issue image links that work once, one answer per challenge, a per-IP throttle.
+- **The pool, its answers and `verifyAnswer` stay on the server.** Send the client `toPublicChallenge(c)` and nothing else. Serve images from URLs that say nothing about the answer: no answer or prompt in the file name, path or metadata, and ideally a new opaque URL per issue. The demo's server (`demo/server/vision-api.ts`) is a worked example: three images per challenge, sealed per-issue image links that work once, one answer per challenge, a per-IP throttle.
 - **Keep the pool private.** If your images and their labels are public (an open repository, a CDN listing), anyone can match a picture to its answer without looking at it. The demo's pool is public because the demo is open source; it demonstrates the flow and is not a pool to copy.
-- **Strength comes from the picture, not the 8 characters.** A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That's why `maxAttempts` defaults to 1. Prefer open-vocabulary types such as `text_recognition` and `odd_one_out`.
+- **Strength comes from the picture, not the 8 characters.** A client without vision can run the pipeline for every plausible answer. If the image is a count of 2-7, a blind guess passes about 1 time in 6. That's why `maxAttempts` defaults to 1, and why `imagesPerChallenge: 3` exists. Prefer open-vocabulary types such as `text_recognition` and `odd_one_out`.
 - **Issued instances live in this process's memory.** On several instances or serverless, route verification back to the process that issued (sticky sessions).
 - **Rate-limit issuing.** Above `maxIssued`, the oldest live instances are evicted, so a flood of requests could push out real users' challenges.
 - Visual answers must be printable ASCII in this mode; `initialize()` checks this.

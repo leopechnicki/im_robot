@@ -88,3 +88,15 @@ def test_pipeline_output_matches_js() -> None:
         assert execute_pipeline(v["normalisedInput"], v["pipeline"][:-1]) == v["beforeTruncation"]
         assert execute_pipeline(v["normalisedInput"], v["pipeline"]) == v["answer"]
         assert re.fullmatch(r"[0-9a-f]{8}", v["answer"])
+
+
+def test_multi_image_vectors_match_js() -> None:
+    """1.1.0 multi-image challenges: normalise each answer, join with "|", then the pipeline."""
+    if not FIXTURE.exists():
+        pytest.skip("JS fixture not present")
+    multi = json.loads(FIXTURE.read_text(encoding="utf-8"))["multiVectors"]
+    assert len(multi) >= 3
+    for v in multi:
+        joined = "|".join(normalise(a) for a in v["visualAnswers"])
+        assert v["seed"] + ":" + joined == v["normalisedInput"]
+        assert execute_pipeline(v["normalisedInput"], v["pipeline"]) == v["answer"]
