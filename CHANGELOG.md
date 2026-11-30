@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`fullSeed` widget option** (web component: `full-seed` attribute; React, Vue and Svelte: `fullSeed` prop).
+  It shows the whole seed, nonce included, so a person can solve the challenge from the screen. Off by default:
+  the nonce stays off screen as before (anti-OCR, see "Screenshot protection" in the README).
+
+### Fixed
+
+- **Pipeline text is readable for every character.** `formatOperation` / `formatPipeline` / `formatPipelineNL`
+  (and Python `format_operation`) print string arguments (`replace`, `pad_start`, `count_chars`) as JSON string
+  literals with everything outside printable ASCII escaped as `\uXXXX`. After `xor_encode`, a `replace` search can
+  be a control character, which used to print as nothing, so the step could not be run from the screen.
+  Printable ASCII prints as before (`"` and `\` now get a backslash).
+- **Demo duel: the human side can win** (Lex's review, finding #2). The screen showed only the 16-character visible
+  seed, while the answer needs the nonce too. The duel widget now uses `full-seed`, so a human sees exactly what the
+  agent reads, and a correct human answer counts as a point for the humans. Before, it counted for the agents.
+
 ## [1.1.0] - 2026-11-30
 
 **Hardening after an outside review.** Lex (a review bot) found that a blind guess passed too often: a duel
