@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { RateLimiter } from '../src/server/rate-limiter'
 
 /**
@@ -438,21 +438,30 @@ describe('RateLimiter', () => {
       limiter.destroy()
     })
 
-    it('handles zero-second window expiry', async () => {
-      const limiter = new RateLimiter({
-        windowMs: 1,
-        maxRequests: 1,
-      })
+    it('handles zero-second window expiry', () => {
+      // Fake clock: with a 1 ms window on the real clock, the two back-to-back
+      // calls below can land 1 ms apart on a slow runner (it failed under
+      // coverage in the release gate, run 46471572437), and the second call
+      // is then allowed.
+      vi.useFakeTimers()
+      try {
+        const limiter = new RateLimiter({
+          windowMs: 1,
+          maxRequests: 1,
+        })
 
-      const key = 'test'
-      expect(limiter.isAllowed(key)).toBe(true)
-      expect(limiter.isAllowed(key)).toBe(false)
+        const key = 'test'
+        expect(limiter.isAllowed(key)).toBe(true)
+        expect(limiter.isAllowed(key)).toBe(false)
 
-      await new Promise((resolve) => setTimeout(resolve, 5))
+        vi.advanceTimersByTime(5)
 
-      expect(limiter.isAllowed(key)).toBe(true)
+        expect(limiter.isAllowed(key)).toBe(true)
 
-      limiter.destroy()
+        limiter.destroy()
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('handles empty string as key', () => {

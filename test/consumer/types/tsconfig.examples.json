@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "module": "nodenext", "moduleResolution": "nodenext" },
+  "files": ["../examples/claude-agent-sdk.ts", "../examples/demo-site.ts", "../examples/pass-gate.ts"]
+}

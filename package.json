@@ -8,58 +8,108 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./core": {
-      "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.js",
-      "require": "./dist/core/index.cjs"
+      "import": {
+        "types": "./dist/core/index.d.ts",
+        "default": "./dist/core/index.js"
+      },
+      "require": {
+        "types": "./dist/core/index.d.cts",
+        "default": "./dist/core/index.cjs"
+      }
     },
     "./react": {
-      "types": "./dist/react/index.d.ts",
-      "import": "./dist/react/index.js",
-      "require": "./dist/react/index.cjs"
+      "import": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
+      },
+      "require": {
+        "types": "./dist/react/index.d.cts",
+        "default": "./dist/react/index.cjs"
+      }
     },
     "./vue": {
-      "types": "./dist/vue/index.d.ts",
-      "import": "./dist/vue/index.js",
-      "require": "./dist/vue/index.cjs"
+      "import": {
+        "types": "./dist/vue/index.d.ts",
+        "default": "./dist/vue/index.js"
+      },
+      "require": {
+        "types": "./dist/vue/index.d.cts",
+        "default": "./dist/vue/index.cjs"
+      }
     },
     "./svelte": {
       "svelte": "./src/svelte/ImRobot.svelte",
       "import": "./src/svelte/ImRobot.svelte"
     },
     "./web-component": {
-      "types": "./dist/web-component/index.d.ts",
-      "import": "./dist/web-component/index.js",
-      "require": "./dist/web-component/index.cjs"
+      "import": {
+        "types": "./dist/web-component/index.d.ts",
+        "default": "./dist/web-component/index.js"
+      },
+      "require": {
+        "types": "./dist/web-component/index.d.cts",
+        "default": "./dist/web-component/index.cjs"
+      }
     },
     "./server": {
-      "types": "./dist/server/index.d.ts",
-      "import": "./dist/server/index.js",
-      "require": "./dist/server/index.cjs"
+      "import": {
+        "types": "./dist/server/index.d.ts",
+        "default": "./dist/server/index.js"
+      },
+      "require": {
+        "types": "./dist/server/index.d.cts",
+        "default": "./dist/server/index.cjs"
+      }
     },
     "./next": {
-      "types": "./dist/next/index.d.ts",
-      "import": "./dist/next/index.js",
-      "require": "./dist/next/index.cjs"
+      "import": {
+        "types": "./dist/next/index.d.ts",
+        "default": "./dist/next/index.js"
+      },
+      "require": {
+        "types": "./dist/next/index.d.cts",
+        "default": "./dist/next/index.cjs"
+      }
     },
     "./hono": {
-      "types": "./dist/hono/index.d.ts",
-      "import": "./dist/hono/index.js",
-      "require": "./dist/hono/index.cjs"
+      "import": {
+        "types": "./dist/hono/index.d.ts",
+        "default": "./dist/hono/index.js"
+      },
+      "require": {
+        "types": "./dist/hono/index.d.cts",
+        "default": "./dist/hono/index.cjs"
+      }
     },
     "./mcp": {
-      "types": "./dist/mcp/index.d.ts",
-      "import": "./dist/mcp/index.js",
-      "require": "./dist/mcp/index.cjs"
+      "import": {
+        "types": "./dist/mcp/index.d.ts",
+        "default": "./dist/mcp/index.js"
+      },
+      "require": {
+        "types": "./dist/mcp/index.d.cts",
+        "default": "./dist/mcp/index.cjs"
+      }
     },
     "./agent": {
-      "types": "./dist/agent/index.d.ts",
-      "import": "./dist/agent/index.js",
-      "require": "./dist/agent/index.cjs"
+      "import": {
+        "types": "./dist/agent/index.d.ts",
+        "default": "./dist/agent/index.js"
+      },
+      "require": {
+        "types": "./dist/agent/index.d.cts",
+        "default": "./dist/agent/index.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -112,7 +162,8 @@
     "prepublishOnly": "npm run build",
     "coverage": "vitest run --coverage",
     "docs:api": "typedoc",
-    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
+    "ci": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build",
+    "smoke:consumer": "node scripts/consumer-smoke.mjs"
   },
   "keywords": [
     "captcha",
@@ -152,14 +203,14 @@
     "url": "https://github.com/leopechnicki/im_robot/issues"
   },
   "peerDependencies": {
+    "@opentelemetry/api": ">=1.0.0",
+    "hono": ">=4.0.0",
+    "ioredis": ">=5.0.0",
+    "next": ">=13.0.0",
     "react": ">=17.0.0",
     "react-dom": ">=17.0.0",
-    "vue": ">=3.0.0",
     "svelte": ">=5.0.0",
-    "ioredis": ">=5.0.0",
-    "@opentelemetry/api": ">=1.0.0",
-    "next": ">=13.0.0",
-    "hono": ">=4.0.0"
+    "vue": ">=3.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -188,25 +239,25 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^14.0.0",
     "@types/node": "^20.19.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitest/coverage-v8": "^4.1.12",
+    "@vue/test-utils": "^2.4.0",
+    "eslint": "^9.0.0",
+    "happy-dom": "^20.8.3",
+    "jsdom": "^24.0.0",
+    "prettier": "^3.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "svelte": "^5.53.5",
     "tsup": "^8.0.0",
     "typescript": "^5.3.0",
-    "vitest": "^4.1.12",
-    "vue": "^3.4.0",
-    "@eslint/js": "^9.0.0",
     "typescript-eslint": "^8.0.0",
-    "eslint": "^9.0.0",
-    "prettier": "^3.2.0",
-    "@testing-library/react": "^14.0.0",
-    "@testing-library/jest-dom": "^6.0.0",
-    "@vue/test-utils": "^2.4.0",
-    "jsdom": "^24.0.0",
-    "happy-dom": "^20.8.3"
+    "vitest": "^4.1.12",
+    "vue": "^3.4.0"
   }
 }

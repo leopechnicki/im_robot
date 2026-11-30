@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "module": "node16", "moduleResolution": "node16" },
+  "files": ["consumer.ts", "consumer.cts"]
+}
