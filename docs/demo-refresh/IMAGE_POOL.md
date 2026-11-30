@@ -90,7 +90,7 @@ The demo issues challenges with the default 60 s TTL and one attempt.
 - No vision model runs in the browser. "Watch an agent" replays the recorded answers of a separate showcase set with their measured times, runs the pipeline live, and the demo's server checks the result. Live challenges never draw from the showcase set.
 - The copy says the labels were "blind-checked by two models, then each picture was reviewed again for defects". It does not claim a human review.
 - Since 1.1.0 the manifest, answers included, lives only in the server function; the browser never receives it (`test/demo-dist-leak.test.ts` greps the built site for every pool string). Up to 1.0.0 it was in the client bundle (section 8). The pool is still public in the open-source repository, and the page says so.
-- Count images are the weakest type: a blind guess at a count from 2 to 7 passes about 1 time in 6. That is why each challenge asks three images, all of which must be right (a blind guesser who knows the pool's answer distribution passes about 0.5% of challenges). The FAQ also steers integrators to signs and odd-one-out.
+- Count images are the weakest type: a blind guess at a count from 2 to 7 passes about 1 time in 6. That is why each challenge asks three images, all of which must be right (a blind guesser who knows the pool's answer distribution passes about 0.5% of challenges in a 10,000-challenge measurement; `test/image-multi.test.ts` asserts at most 2%). The FAQ also steers integrators to signs and odd-one-out.
 
 ## 8. The server (since 1.1.0)
 

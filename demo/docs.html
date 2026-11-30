@@ -730,7 +730,7 @@ app.get('/api/data', agentOnly, (req, res) =&gt; {
 
 <div class="callout callout-info">
   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"></use></svg>
-  <p><strong>Rate limiting:</strong> Both <code>createAgentRouter</code> and <code>requireAgent</code> include built-in per-IP rate limiting via <code>rateLimit: { windowMs, maxRequests }</code>. Since 1.1.0 it is on by default (30 requests per minute per IP) for <code>createAgentRouter</code>, the Next.js middleware's challenge/verify routes and the Python FastAPI router; <code>rateLimit: false</code> turns it off. <code>requireAgent</code> limits only when you set it. Requests exceeding the limit receive a <code>429 Too Many Requests</code> response with standard headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>, <code>Retry-After</code>).</p>
+  <p><strong>Rate limiting:</strong> Both <code>createAgentRouter</code> and <code>requireAgent</code> support per-IP rate limiting via <code>rateLimit: { windowMs, maxRequests }</code>. Since 1.1.0 it is on by default (30 requests per minute per IP) for <code>createAgentRouter</code>, the Next.js middleware's challenge/verify routes and the Python FastAPI router; <code>rateLimit: false</code> turns it off. <code>requireAgent</code> limits only when you set it. Requests exceeding the limit receive a <code>429 Too Many Requests</code> response with standard headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>, <code>Retry-After</code>).</p>
 </div>
 
 <!-- ═══ PROOF TOKENS ═════════════════════════════════════════ -->
