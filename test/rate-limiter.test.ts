@@ -7,6 +7,20 @@ import { RateLimiter } from '../src/server/rate-limiter'
  */
 
 describe('RateLimiter', () => {
+  // Every test runs on a fake clock. The limiter reads Date.now(), so on the
+  // real clock a test's timing depends on how fast the runner is: under
+  // coverage in the release gate two back-to-back calls landed 2 ms apart and
+  // a 1 ms window expired between them (run 46471572437), and the 100-200 ms
+  // sleeps below had only 50-100 ms of slack. With a fixed clock that only
+  // moves when a test advances it, each case asserts an exact instant.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-01-01T00:00:00.000Z') })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   // ── Basic initialization ──────────────────────────────────────────────────
 
   describe('constructor', () => {
@@ -84,7 +98,7 @@ describe('RateLimiter', () => {
   // ── Window expiry ─────────────────────────────────────────────────────────
 
   describe('window expiry', () => {
-    it('allows new requests after window expires', async () => {
+    it('allows new requests after window expires', () => {
       const limiter = new RateLimiter({
         windowMs: 100, // Very short window for testing
         maxRequests: 2,
@@ -96,7 +110,7 @@ describe('RateLimiter', () => {
       expect(limiter.isAllowed(key)).toBe(false)
 
       // Wait for window to expire
-      await new Promise((resolve) => setTimeout(resolve, 150))
+      vi.advanceTimersByTime(150)
 
       // Should allow again
       expect(limiter.isAllowed(key)).toBe(true)
@@ -104,7 +118,7 @@ describe('RateLimiter', () => {
       limiter.destroy()
     })
 
-    it('resets count for expired windows', async () => {
+    it('resets count for expired windows', () => {
       const limiter = new RateLimiter({
         windowMs: 100,
         maxRequests: 1,
@@ -114,7 +128,7 @@ describe('RateLimiter', () => {
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(false)
 
-      await new Promise((resolve) => setTimeout(resolve, 150))
+      vi.advanceTimersByTime(150)
 
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(false)
@@ -229,7 +243,7 @@ describe('RateLimiter', () => {
       expect(status.resetAt).toBeLessThanOrEqual(after + 60_000 + 1000)
     })
 
-    it('expired window returns fresh limits', async () => {
+    it('expired window returns fresh limits', () => {
       const limiter2 = new RateLimiter({
         windowMs: 100,
         maxRequests: 1,
@@ -241,7 +255,7 @@ describe('RateLimiter', () => {
       let status = limiter2.getStatus(key)
       expect(status.remaining).toBe(0)
 
-      await new Promise((resolve) => setTimeout(resolve, 150))
+      vi.advanceTimersByTime(150)
 
       status = limiter2.getStatus(key)
       expect(status.remaining).toBe(1)
@@ -358,7 +372,7 @@ describe('RateLimiter', () => {
   // ── Cleanup and memory management ─────────────────────────────────────────
 
   describe('cleanup and memory management', () => {
-    it('removes expired entries', async () => {
+    it('removes expired entries', () => {
       const limiter = new RateLimiter({
         windowMs: 100,
         maxRequests: 1,
@@ -370,7 +384,7 @@ describe('RateLimiter', () => {
       }
 
       // Wait for expiry
-      await new Promise((resolve) => setTimeout(resolve, 150))
+      vi.advanceTimersByTime(150)
 
       // Trigger cleanup by accessing the limiter (cleanup runs periodically)
       limiter.isAllowed('new-key')
@@ -438,30 +452,21 @@ describe('RateLimiter', () => {
       limiter.destroy()
     })
 
-    it('handles zero-second window expiry', () => {
-      // Fake clock: with a 1 ms window on the real clock, the two back-to-back
-      // calls below can land 1 ms apart on a slow runner (it failed under
-      // coverage in the release gate, run 46471572437), and the second call
-      // is then allowed.
-      vi.useFakeTimers()
-      try {
-        const limiter = new RateLimiter({
-          windowMs: 1,
-          maxRequests: 1,
-        })
+    it('handles a 1 ms window', () => {
+      const limiter = new RateLimiter({
+        windowMs: 1,
+        maxRequests: 1,
+      })
 
-        const key = 'test'
-        expect(limiter.isAllowed(key)).toBe(true)
-        expect(limiter.isAllowed(key)).toBe(false)
+      const key = 'test'
+      expect(limiter.isAllowed(key)).toBe(true)
+      expect(limiter.isAllowed(key)).toBe(false)
 
-        vi.advanceTimersByTime(5)
+      vi.advanceTimersByTime(1)
 
-        expect(limiter.isAllowed(key)).toBe(true)
+      expect(limiter.isAllowed(key)).toBe(true)
 
-        limiter.destroy()
-      } finally {
-        vi.useRealTimers()
-      }
+      limiter.destroy()
     })
 
     it('handles empty string as key', () => {
@@ -509,7 +514,7 @@ describe('RateLimiter', () => {
   // ── Sliding-window correctness (no 2x boundary burst) ────────────────────
 
   describe('sliding-window correctness', () => {
-    it('does not allow 2x burst across a window boundary', async () => {
+    it('does not allow 2x burst across a window boundary', () => {
       const limiter = new RateLimiter({ windowMs: 200, maxRequests: 3 })
       const key = 'burst-test'
 
@@ -521,14 +526,14 @@ describe('RateLimiter', () => {
 
       // Wait less than a full window — fixed-window would let 3 more through
       // immediately on the next "window". Sliding-window must NOT.
-      await new Promise((r) => setTimeout(r, 100))
+      vi.advanceTimersByTime(100)
 
       // Still inside the rolling window — no slots have aged out yet.
       expect(limiter.isAllowed(key)).toBe(false)
       expect(limiter.isAllowed(key)).toBe(false)
 
       // After the full windowMs has elapsed, the original three slots age out.
-      await new Promise((r) => setTimeout(r, 150))
+      vi.advanceTimersByTime(150)
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(true)
@@ -537,24 +542,39 @@ describe('RateLimiter', () => {
       limiter.destroy()
     })
 
-    it('resetAt reflects the oldest in-window timestamp', async () => {
+    it('resetAt reflects the oldest in-window timestamp', () => {
       const limiter = new RateLimiter({ windowMs: 200, maxRequests: 5 })
       const key = 'reset-test'
 
       const t0 = Date.now()
       limiter.isAllowed(key)
-      await new Promise((r) => setTimeout(r, 50))
+      vi.advanceTimersByTime(50)
       limiter.isAllowed(key)
 
-      const status = limiter.getStatus(key)
-      // Oldest request is roughly t0; resetAt should be ~t0 + 200ms
-      expect(status.resetAt).toBeGreaterThanOrEqual(t0 + 200 - 5)
-      expect(status.resetAt).toBeLessThanOrEqual(t0 + 200 + 50)
+      expect(limiter.getStatus(key).resetAt).toBe(t0 + 200)
 
       limiter.destroy()
     })
 
-    it('drops aged timestamps incrementally as the window slides', async () => {
+    it('frees a slot at exactly resetAt, not before', () => {
+      const limiter = new RateLimiter({ windowMs: 200, maxRequests: 1 })
+      const key = 'boundary'
+
+      expect(limiter.isAllowed(key)).toBe(true)
+      const { resetAt } = limiter.getStatus(key)
+
+      vi.setSystemTime(resetAt - 1)
+      expect(limiter.isAllowed(key)).toBe(false)
+      expect(limiter.getStatus(key).remaining).toBe(0)
+
+      vi.setSystemTime(resetAt)
+      expect(limiter.getStatus(key).remaining).toBe(1)
+      expect(limiter.isAllowed(key)).toBe(true)
+
+      limiter.destroy()
+    })
+
+    it('drops aged timestamps incrementally as the window slides', () => {
       const limiter = new RateLimiter({ windowMs: 300, maxRequests: 3 })
       const key = 'incremental'
 
@@ -563,14 +583,14 @@ describe('RateLimiter', () => {
       expect(limiter.isAllowed(key)).toBe(true)
 
       // 200ms later — well inside the 300ms window — third request fills it.
-      await new Promise((r) => setTimeout(r, 200))
+      vi.advanceTimersByTime(200)
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(false)
 
       // After another 150ms (total 350ms), only the first two have aged out.
-      // The third (at t≈200) is still inside its 300ms window.
+      // The third (at t=200) is still inside its 300ms window.
       // So we should be able to make exactly two more requests.
-      await new Promise((r) => setTimeout(r, 150))
+      vi.advanceTimersByTime(150)
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(true)
       expect(limiter.isAllowed(key)).toBe(false)
