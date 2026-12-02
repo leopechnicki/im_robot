@@ -86,9 +86,14 @@ describe('api/vision.js (Vercel entry)', () => {
     expect(JSON.stringify(c)).not.toMatch(/"answer"|acceptableAnswers|visualAnswer/)
 
     const entries: PoolEntry[] = []
+    // Each image response carries a sealed receipt; verify refuses an answer
+    // without one per image (reason "unseen").
+    const receipts: string[] = []
     for (const im of c.images) {
       const r = await call('GET', im.src)
       expect(r.statusCode).toBe(200)
+      expect(typeof r.headers['x-imrobot-receipt']).toBe('string')
+      receipts.push(r.headers['x-imrobot-receipt'])
       const e = bySha.get(sha(r.body as Buffer))
       expect(e, 'served image is from demo/server/pool').toBeDefined()
       entries.push(e!)
@@ -97,10 +102,10 @@ describe('api/vision.js (Vercel entry)', () => {
       c,
       entries.map((e) => e.answer),
     )
-    const ok = await call('POST', '/api/vision?op=verify', { token: c.token, answer })
+    const ok = await call('POST', '/api/vision?op=verify', { token: c.token, answer, receipts })
     expect(JSON.parse(String(ok.body))).toMatchObject({ ok: true })
 
-    const again = await call('POST', '/api/vision?op=verify', { token: c.token, answer })
+    const again = await call('POST', '/api/vision?op=verify', { token: c.token, answer, receipts })
     expect(JSON.parse(String(again.body)).ok).not.toBe(true)
   })
 
