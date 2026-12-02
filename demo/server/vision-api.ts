@@ -12,6 +12,11 @@
  *   token per issue, so the same picture never has the same URL twice and a
  *   URL says nothing about which pool entry it is. Each URL works once (the
  *   page fetches it into a blob) and expires with the challenge.
+ * - Each image response carries a sealed receipt (`x-imrobot-receipt`). Verify
+ *   needs one receipt per image of the challenge, so an answer sent without
+ *   fetching every image is refused (`reason: "unseen"`) whatever it says. The
+ *   challenge JSON names each question, so without this a client that knows the
+ *   public pool could answer some challenges from the questions alone.
  * - The answer check runs here. A challenge takes ONE verify call (right or
  *   wrong), then it is spent. A wrong answer is never followed by the right one.
  * - "Watch an agent" replays a real model's recorded answers. Those answers are
@@ -139,6 +144,22 @@ export const DEMO_VISION_TTL_MS = 20_000
 /** Bounds for IMROBOT_DEMO_VISION_TTL_MS: 5 s to 5 min. */
 const TTL_ENV_MIN_MS = 5_000
 const TTL_ENV_MAX_MS = 300_000
+
+/** Proof that image `i` of challenge `c` was served (sealed; sent back with the answer). */
+interface ReceiptClaims {
+  v: 1
+  /** Token type: receipt. */
+  t: 'r'
+  c: string
+  i: number
+  expiresAt: number
+}
+
+/** Response header that carries an image's receipt. */
+export const RECEIPT_HEADER = 'x-imrobot-receipt'
+/** Most receipts one verify call may carry (a challenge has at most this many images). */
+const MAX_RECEIPTS = 8
+
 const MAX_TRACKED = 50_000
 const WINDOW_MS = 60_000
 
@@ -329,12 +350,20 @@ export function createVisionApi(options: VisionApiOptions) {
       bytes = options.readImage(entry.file)
       imageCache.set(entry.file, bytes)
     }
+    const receipt: ReceiptClaims = {
+      v: 1,
+      t: 'r',
+      c: claims.c,
+      i: claims.i,
+      expiresAt: claims.expiresAt,
+    }
     return {
       status: 200,
       headers: {
         'content-type': 'image/webp',
         'cache-control': 'private, no-store',
         'x-content-type-options': 'nosniff',
+        [RECEIPT_HEADER]: seal(receipt),
       },
       body: bytes,
     }
@@ -344,9 +373,16 @@ export function createVisionApi(options: VisionApiOptions) {
     if (!verifyThrottle.allow(ip)) {
       return json(429, { error: 'Too many answers. Wait a minute.' }, { 'retry-after': '60' })
     }
-    const { token, answer } = (body ?? {}) as { token?: unknown; answer?: unknown }
+    const { token, answer, receipts } = (body ?? {}) as {
+      token?: unknown
+      answer?: unknown
+      receipts?: unknown
+    }
     if (typeof answer !== 'string' || answer.length > 256) {
-      return json(400, { error: 'Send { token, answer }.' })
+      return json(400, { error: 'Send { token, answer, receipts }.' })
+    }
+    if (receipts !== undefined && (!Array.isArray(receipts) || receipts.length > MAX_RECEIPTS)) {
+      return json(400, { error: 'receipts must be an array of at most 8 strings.' })
     }
     const claims = open<ChallengeClaims>(token)
     if (!claims || claims.v !== 1 || claims.t !== 'c' || !Array.isArray(claims.x)) {
@@ -359,6 +395,13 @@ export function createVisionApi(options: VisionApiOptions) {
 
     const entries = claims.x.map((i) => options.pool[i])
     if (entries.some((e) => !e)) return json(200, { ok: false, reason: 'invalid' })
+    // Every image of THIS challenge must have been served: no receipt, no check.
+    const seen = new Set<number>()
+    for (const r of (receipts as unknown[] | undefined) ?? []) {
+      const rc = open<ReceiptClaims>(r)
+      if (rc && rc.v === 1 && rc.t === 'r' && rc.c === claims.id) seen.add(rc.i)
+    }
+    if (!claims.x.every((i) => seen.has(i))) return json(200, { ok: false, reason: 'unseen' })
     const submitted = Buffer.from(normaliseBasic(answer), 'utf8')
     let ok = false
     for (const input of acceptableInputs(entries)) {

@@ -396,6 +396,8 @@ function computeImageAnswer(seed, pipeline, visualAnswer) {
 var DEMO_VISION_TTL_MS = 2e4;
 var TTL_ENV_MIN_MS = 5e3;
 var TTL_ENV_MAX_MS = 3e5;
+var RECEIPT_HEADER = "x-imrobot-receipt";
+var MAX_RECEIPTS = 8;
 var MAX_TRACKED = 5e4;
 var WINDOW_MS = 6e4;
 var JSON_HEADERS = {
@@ -558,12 +560,20 @@ function createVisionApi(options) {
       bytes = options.readImage(entry.file);
       imageCache.set(entry.file, bytes);
     }
+    const receipt = {
+      v: 1,
+      t: "r",
+      c: claims.c,
+      i: claims.i,
+      expiresAt: claims.expiresAt
+    };
     return {
       status: 200,
       headers: {
         "content-type": "image/webp",
         "cache-control": "private, no-store",
-        "x-content-type-options": "nosniff"
+        "x-content-type-options": "nosniff",
+        [RECEIPT_HEADER]: seal(receipt)
       },
       body: bytes
     };
@@ -572,9 +582,12 @@ function createVisionApi(options) {
     if (!verifyThrottle.allow(ip)) {
       return json(429, { error: "Too many answers. Wait a minute." }, { "retry-after": "60" });
     }
-    const { token, answer } = body ?? {};
+    const { token, answer, receipts } = body ?? {};
     if (typeof answer !== "string" || answer.length > 256) {
-      return json(400, { error: "Send { token, answer }." });
+      return json(400, { error: "Send { token, answer, receipts }." });
+    }
+    if (receipts !== void 0 && (!Array.isArray(receipts) || receipts.length > MAX_RECEIPTS)) {
+      return json(400, { error: "receipts must be an array of at most 8 strings." });
     }
     const claims = open(token);
     if (!claims || claims.v !== 1 || claims.t !== "c" || !Array.isArray(claims.x)) {
@@ -585,6 +598,12 @@ function createVisionApi(options) {
       return json(200, { ok: false, reason: "used" });
     const entries = claims.x.map((i) => options.pool[i]);
     if (entries.some((e) => !e)) return json(200, { ok: false, reason: "invalid" });
+    const seen = /* @__PURE__ */ new Set();
+    for (const r of receipts ?? []) {
+      const rc = open(r);
+      if (rc && rc.v === 1 && rc.t === "r" && rc.c === claims.id) seen.add(rc.i);
+    }
+    if (!claims.x.every((i) => seen.has(i))) return json(200, { ok: false, reason: "unseen" });
     const submitted = Buffer.from(normaliseBasic(answer), "utf8");
     let ok = false;
     for (const input of acceptableInputs(entries)) {
@@ -691,6 +710,7 @@ function createVisionHandlerFromDisk(poolDir, secret = process.env.IMROBOT_DEMO_
 }
 export {
   DEMO_VISION_TTL_MS,
+  RECEIPT_HEADER,
   acceptableInputs,
   clientIp,
   createNodeHandler,

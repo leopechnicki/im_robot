@@ -42,10 +42,21 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
+  # The red-team gate on the commit the release gate tested (its output sha).
+  # Red = no tag, no publish, red run (the guard names it).
+  redteam:
+    name: Red team
+    needs: gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/redteam.yml
+    with:
+      ref: ${{ needs.gate.outputs.sha }}
+
   release:
     # Release only what main holds: a dispatch from another branch must not tag it.
     # Skipped here = red run (the guard requires release == success).
-    needs: gate
+    needs: [gate, redteam]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -218,22 +229,26 @@ jobs:
 
   # Last word on the run's colour. Green = released or nothing to release.
   guard:
-    needs: [gate, release, publish, bump]
+    needs: [gate, redteam, release, publish, bump]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Fail loudly on a blocked or broken release
         env:
           GATE_RESULT: ${{ needs.gate.result }}
+          REDTEAM_RESULT: ${{ needs.redteam.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
           BUMP_RESULT: ${{ needs.bump.result }}
           BLOCKED: ${{ needs.release.outputs.blocked }}
           REASON: ${{ needs.release.outputs.blocked_reason }}
         run: |
-          echo "gate=${GATE_RESULT} release=${RELEASE_RESULT} publish=${PUBLISH_RESULT} bump=${BUMP_RESULT} blocked=${BLOCKED}"
+          echo "gate=${GATE_RESULT} redteam=${REDTEAM_RESULT} release=${RELEASE_RESULT} publish=${PUBLISH_RESULT} bump=${BUMP_RESULT} blocked=${BLOCKED}"
           if [ "$GATE_RESULT" != "success" ]; then
             echo "::error::release gate ${GATE_RESULT}: nothing was tagged or published (see the Release gate jobs)"; exit 1
+          fi
+          if [ "$REDTEAM_RESULT" != "success" ]; then
+            echo "::error::red-team gate ${REDTEAM_RESULT}: nothing was released"; exit 1
           fi
           if [ "$RELEASE_RESULT" != "success" ]; then
             echo "::error::release job ${RELEASE_RESULT} (runs on main only)"; exit 1
