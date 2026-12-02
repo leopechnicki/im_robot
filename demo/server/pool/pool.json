@@ -237,7 +237,10 @@
     "acceptableAnswers": [
       "the light bulb",
       "a light bulb",
-      "bulb"
+      "bulb",
+      "lightbulb",
+      "the lightbulb",
+      "a lightbulb"
     ],
     "file": "/pool/adb49d64fbdb.webp",
     "width": 512,

@@ -24,6 +24,11 @@ export const ImRobot = defineComponent({
       type: Number,
       default: 0, // 0 = use default per-difficulty
     },
+    /** Show the whole seed (visible part + nonce), since 1.2.0. Default false: the hidden nonce defeats OCR. */
+    fullSeed: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['verified', 'error'],
   setup(props, { emit }) {
@@ -43,7 +48,10 @@ export const ImRobot = defineComponent({
 
     const css = computed(() => getStyles(props.theme, props.size))
     const display = computed(() =>
-      formatPipeline(challenge.value.visibleSeed, challenge.value.pipeline),
+      formatPipeline(
+        props.fullSeed ? challenge.value.seed : challenge.value.visibleSeed,
+        challenge.value.pipeline,
+      ),
     )
     const challengeJson = computed(() => JSON.stringify(challenge.value))
 

@@ -252,7 +252,7 @@ Panel, top to bottom, as three numbered steps (step label = mono eyebrow):
 3. `3 · ANSWER`: label "Final answer (8 characters)", input (mono 16, 48px, `--surface-2`, 1px `--border-strong`, `--r-md`, placeholder `e.g. 3fa92c1d`,
    `autocomplete="off"`, `spellcheck="false"`, `maxlength=8`) + secondary `Check answer` button inline (stacked on mobile).
    Helper text: "Run your answer through every step, then paste the result."
-- Timer: a 4px track across the top edge of the card + mono seconds badge (value from the issued `expiresAt`, e.g. `60 s`) in the panel header (same colour rules as the hero clock).
+- Timer: a 4px track across the top edge of the card + mono seconds badge (value from the issued `expiresAt`, e.g. `20 s`) in the panel header (same colour rules as the hero clock).
 - Action row: **primary** `Let the agent solve it`, ghost `New image` (refresh icon).
 - Disclosure (`<details>`) "What the agent sees": the public challenge JSON, pretty-printed in a code block (`tabindex="0"`):
   `{ id, type, imageUrl, question, difficulty, dimensions, seed, pipeline: [...], issuedAt, expiresAt, inputFormat }` (exactly `getPublicChallenge()`; no `sig`, the pool is not HMAC-signed). Never `answer`, `acceptableAnswers`, `visualAnswer` or `generationPrompt` (audit L1).

@@ -11,6 +11,12 @@ export interface ImRobotProps {
   /** Widget size: 'compact' for smaller footprint, 'standard' (default) for full size */
   size?: WidgetSize
   ttl?: number
+  /**
+   * Show the whole seed (visible part + nonce) instead of only the visible
+   * part (since 1.2.0). Default false: the hidden nonce defeats screenshot +
+   * OCR. Turn it on when a human should be able to solve from the screen.
+   */
+  fullSeed?: boolean
   onVerified?: (token: ImRobotToken) => void
   onError?: (error: Error) => void
 }
@@ -20,6 +26,7 @@ export function ImRobot({
   theme = 'light',
   size = 'standard',
   ttl,
+  fullSeed = false,
   onVerified,
   onError,
 }: ImRobotProps) {
@@ -35,8 +42,8 @@ export function ImRobot({
 
   const css = useMemo(() => getStyles(theme, size), [theme, size])
   const display = useMemo(
-    () => formatPipeline(challenge.visibleSeed, challenge.pipeline),
-    [challenge],
+    () => formatPipeline(fullSeed ? challenge.seed : challenge.visibleSeed, challenge.pipeline),
+    [challenge, fullSeed],
   )
   const challengeJson = useMemo(() => JSON.stringify(challenge), [challenge])
 

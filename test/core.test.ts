@@ -167,6 +167,34 @@ describe('formatOperation', () => {
     expect(formatOperation({ op: 'fnv1a_hash' })).toBe('fnv1a_hash()')
     expect(formatOperation({ op: 'length' })).toBe('length()')
   })
+
+  it('escapes characters a person cannot read on screen (since 1.2.0)', () => {
+    // After xor_encode a replace search can be a control character; it used to print as nothing.
+    expect(formatOperation({ op: 'replace', search: '\u000b', replacement: '1' })).toBe(
+      'replace("\\u000b", "1")',
+    )
+    expect(formatOperation({ op: 'replace', search: '\u0000', replacement: 'f' })).toBe(
+      'replace("\\u0000", "f")',
+    )
+    expect(formatOperation({ op: 'pad_start', length: 3, fill: 'é' })).toBe(
+      'pad_start(3, "\\u00e9")',
+    )
+    expect(formatOperation({ op: 'count_chars', char: '"' })).toBe('count_chars("\\"")')
+    expect(formatOperation({ op: 'replace', search: '\\', replacement: 'a' })).toBe(
+      'replace("\\\\", "a")',
+    )
+    // Printable ASCII is unchanged.
+    expect(formatOperation({ op: 'replace', search: 'a', replacement: '0' })).toBe(
+      'replace("a", "0")',
+    )
+    // Every printed argument is a JSON string literal that parses back to the value.
+    for (let c = 0; c < 0x180; c++) {
+      const ch = String.fromCharCode(c)
+      const printed = formatOperation({ op: 'replace', search: ch, replacement: 'x' })
+      expect(printed).toMatch(/^replace\("[\x20-\x7e]*", "x"\)$/)
+      expect(JSON.parse(`[${printed.slice(8, -1)}]`)).toEqual([ch, 'x'])
+    }
+  })
 })
 
 describe('formatPipeline', () => {

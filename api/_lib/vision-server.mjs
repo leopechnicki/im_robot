@@ -393,9 +393,11 @@ function computeImageAnswer(seed, pipeline, visualAnswer) {
 }
 
 // demo/server/vision-api.ts
+var DEMO_VISION_TTL_MS = 2e4;
+var TTL_ENV_MIN_MS = 5e3;
+var TTL_ENV_MAX_MS = 3e5;
 var RECEIPT_HEADER = "x-imrobot-receipt";
 var MAX_RECEIPTS = 8;
-var DEFAULT_TTL_MS = 6e4;
 var MAX_TRACKED = 5e4;
 var WINDOW_MS = 6e4;
 var JSON_HEADERS = {
@@ -443,7 +445,7 @@ var Throttle = class {
 };
 function createVisionApi(options) {
   const now = options.now ?? Date.now;
-  const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
+  const ttlMs = options.ttlMs ?? DEMO_VISION_TTL_MS;
   const keyed = !!options.secret && options.secret.length >= 16;
   if (!keyed) {
     ;
@@ -687,21 +689,33 @@ function createNodeHandler(api) {
     res.end(out.body);
   };
 }
-function createVisionHandlerFromDisk(poolDir, secret = process.env.IMROBOT_DEMO_SECRET) {
+function ttlFromEnv(raw, warn = console.warn) {
+  if (raw === void 0 || raw.trim() === "") return DEMO_VISION_TTL_MS;
+  const ms = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN;
+  if (Number.isSafeInteger(ms) && ms >= TTL_ENV_MIN_MS && ms <= TTL_ENV_MAX_MS) return ms;
+  warn(
+    `imrobot demo: IMROBOT_DEMO_VISION_TTL_MS="${raw}" is not a whole number of ms from ${TTL_ENV_MIN_MS} to ${TTL_ENV_MAX_MS}; using ${DEMO_VISION_TTL_MS}.`
+  );
+  return DEMO_VISION_TTL_MS;
+}
+function createVisionHandlerFromDisk(poolDir, secret = process.env.IMROBOT_DEMO_SECRET, ttlMs = ttlFromEnv(process.env.IMROBOT_DEMO_VISION_TTL_MS)) {
   const pool = JSON.parse(readFileSync(join(poolDir, "pool.json"), "utf8"));
   const api = createVisionApi({
     pool,
     secret,
+    ttlMs,
     readImage: (file) => readFileSync(join(poolDir, file.replace(/^\/pool\//, "")))
   });
   return createNodeHandler(api);
 }
 export {
+  DEMO_VISION_TTL_MS,
   RECEIPT_HEADER,
   acceptableInputs,
   clientIp,
   createNodeHandler,
   createVisionApi,
   createVisionHandlerFromDisk,
-  throttleKey
+  throttleKey,
+  ttlFromEnv
 };

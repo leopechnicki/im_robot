@@ -8,6 +8,7 @@ import {
   toPublicChallenge,
   type ImageChallengeType,
 } from '../src/core/image-challenge'
+import { DEMO_VISION_TTL_MS } from '../demo/server/vision-api'
 
 // ---------------------------------------------------------------------------
 // The demo's #vision pool (demo/server/pool/pool.json + *.webp, server side
@@ -132,11 +133,20 @@ describe('demo image pool', () => {
     expect(seen.size).toBe(manifest.length)
   })
 
-  it('recorded replays are real, timed and fit the 60 s TTL with room', () => {
+  it('recorded replays are real, timed and fit the 20 s window', () => {
     for (const e of manifest) {
       expect(e.recorded.model).toMatch(/^claude-/)
       expect(e.recorded.seconds).toBeGreaterThan(0)
-      expect(e.recorded.seconds * 2).toBeLessThanOrEqual(60)
     }
+    // Worst case for an agent that reads the 3 images one call at a time: the three
+    // slowest recorded reads, plus the measured issue/fetch/compute/verify overhead
+    // (1.5 s, live demo 2026-11-30). It must still fit (IMAGE_POOL.md section 6).
+    const OVERHEAD_S = 1.5
+    const slowest3 = manifest
+      .map((e) => e.recorded.seconds)
+      .sort((a, b) => b - a)
+      .slice(0, 3)
+      .reduce((a, b) => a + b, 0)
+    expect(slowest3 + OVERHEAD_S).toBeLessThanOrEqual(DEMO_VISION_TTL_MS / 1000)
   })
 })

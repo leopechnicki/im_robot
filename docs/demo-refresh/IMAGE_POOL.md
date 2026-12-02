@@ -49,6 +49,7 @@ Each image is copied alone, as `image.webp`, into a fresh temp dir outside any r
   - Every `tomatoes-5` seed came out with 6 or 7 tomatoes, so that candidate is gone.
   - The other count failures were extra candles, eggs, lemons or pine cones.
 - For `odd-sneaker`, A answered "Shoe" on 2 of 3 seeds. "shoe" is a correct, more general name, so it was added to the accepted answers and the sneaker seeds were labelled again.
+- `odd-light-bulb` (added 2026-11-30): two live agent runs answered "lightbulb", one word, and failed. That is a correct read, so "lightbulb", "the lightbulb" and "a lightbulb" are now accepted too.
 
 ## 4. Visual review (the step the models missed)
 
@@ -76,14 +77,36 @@ The pool keeps one image per surviving candidate. It prefers seeds where A gave 
 
 The plan's cut line was at least 12 images and at least 3 per type, so this passes.
 
-## 6. TTL check
+## 6. TTL check (Lex #5; 20 s since 1.2.0)
 
-The demo issues challenges with the default 60 s TTL and one attempt.
+Lex's 1.1.0 review (finding #5): with 60 s, a person with a ready CyberChef recipe might pass, and then "only code can finish in time" would no longer hold. Since 1.2.0 the demo issues image challenges with a **20 s** window and one attempt (`DEMO_VISION_TTL_MS` in `demo/server/vision-api.ts`). Change it with `ttlMs`, or on the deployed function with `IMROBOT_DEMO_VISION_TTL_MS` (whole ms, 5000 to 300000; anything else logs a warning and keeps 20 s). The library's own pipeline-mode default stays 60 s (README, "Choosing `ttlMs`").
 
-- Recorded A reads on the shipped images take 3.4 s to 5.6 s. Across all 96 images: median 4.1 s, slowest 6.5 s.
-- Opus reads take 4.5 s to 8.7 s.
-- Those times include CLI start-up and the file read, so a real agent has more than 6x headroom inside the TTL.
-- The test asserts that 2x every recorded time still fits in 60 s.
+What agents need, timed on the live demo on 2026-11-30. The whole loop was timed: issue, fetch the 3 images, LOOK with `claude -p` (Read tool only, no MCP, fresh temp dir, one call for all 3 images), compute with `solveImageChallenge`, verify. The server's own `elapsedMs` agrees with the local clock to within 0.3 s.
+
+| agent | runs | verified | median | p95 | slowest |
+|---|---|---|---|---|---|
+| claude-sonnet-5-5 | 20 | 19 | 6.8 s | **8.9 s** | 9.1 s |
+| claude-opus-5-5 | 10 | 9 | 9.1 s | 12.1 s | 12.1 s |
+| one call per image (recorded A reads, simulated, 20,000 draws) | - | - | - | 14.2 s | 15.2 s |
+
+- The LOOK is most of it: p95 7.5 s for Sonnet and 10.5 s for Opus. Issue, image fetch, compute and verify add about 1.5 s.
+- Both misses answered "lightbulb" (now accepted, section 3).
+- Recorded single-image reads (pool A, Sonnet): 3.4 s to 5.6 s on the shipped images, p95 4.8 s; across all 96 images median 4.1 s, slowest 6.5 s. Opus (B) single reads: 4.6 s to 6.3 s on the shipped images.
+
+What a person with a ready tool needs. This is not measured: it is a step count, and nobody was timed. The pipeline is new on every challenge: 2 or 3 operations drawn from 8, some with random arguments (caesar shift, xor keys), then sha256 and the first 8 characters. So a ready recipe still has to be edited every time. The steps:
+- read 3 pictures and their questions (about 5 s);
+- copy the seed and switch to the tool (about 2.5 s);
+- type `:answer|answer|answer` (about 3 s);
+- set 2 or 3 operations with their arguments, in the right order (about 4-5 s each);
+- copy the result back and press Verify (about 3.5 s).
+
+That makes about 24 s at best with no slip, and 35-60 s in practice.
+
+The choice: 20 s is below that 24 s floor and above every agent run measured. It is 2.2x the Sonnet p95, 1.65x the slowest Opus run and 1.3x the slowest simulated one-call-per-image agent. The job's starting suggestion was about 3x the p95, which is 27 s. That is above the human floor, so the window is the largest round number under it instead. An agent slower than 20 s (a small local model, a slow link) needs a longer `ttlMs`.
+
+`test/demo-vision-api.test.ts` checks that an agent answering at 8.9 s, at 12.1 s and at exactly 20 s verifies, and that the right answer at 20.001 s is `expired`. `test/demo-image-pool.test.ts` checks that the three slowest recorded reads plus 1.5 s still fit in the window.
+
+The text duel's 20 s was re-checked the same way and is unchanged. Its agent is code: the page's own agent solves in 0.1-0.5 ms. An outside agent driving Chrome (read the challenge JSON, solve, type, press Verify) takes a median of 0.17 s, slowest 5.0 s (a cold start; 10 rounds, live). "About 3x the agent" would mean 15 s. But the duel is a showcase that a person is now meant to be able to win with a script (Lex #2), not a gate, so a shorter clock would only work against that.
 
 ## 7. Honesty notes on the page
 
@@ -106,7 +129,7 @@ Up to 1.0.0 the pool was bundled and the browser checked answers, so the page it
 Limits, stated plainly:
 
 - **Set `IMROBOT_DEMO_SECRET` in the Vercel project** (16 characters or more). Without it each function instance seals with its own random key: a challenge issued by one instance is `invalid` on another. The function logs a warning at cold start, and the page retries a failed image load once with a fresh challenge.
-- **Single use and the throttle live in one instance's memory** (no shared store on the free tier). A second instance could accept one more answer for the same token within its 60 s life. The throttle is 20 challenges and 30 answers per IP per minute, with IPv6 counted per /64.
+- **Single use and the throttle live in one instance's memory** (no shared store on the free tier). A second instance could accept one more answer for the same token within its life (20 s by default). The throttle is 20 challenges and 30 answers per IP per minute, with IPv6 counted per /64.
 - **The throttle trusts `x-forwarded-for`.** Vercel overwrites that header, so it is the client's address there. Behind any other proxy, or on the local `demo/server/serve.mjs`, a client can set it and dodge the throttle.
 - **The pool and its ground truth are in this public repository.** Someone with the repo can match a picture's bytes, or a count question's noun, to its answer without looking. A real deployment keeps its pool private. This one demonstrates the flow.
 - **The answer space is the pictures'.** One answer per challenge stops retry loops. What keeps a blind guess from winning is three pictures that must all be right (`test/demo-vision-api.test.ts` runs the constant guess "1" against the server).

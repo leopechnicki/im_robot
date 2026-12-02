@@ -513,7 +513,7 @@ The challenge text is **blurred by default** and only revealed when the user hov
 
 An additional JavaScript shield detects screenshot shortcuts (PrintScreen, Cmd+Shift+3/4/5, Ctrl+Shift+S) and window blur/visibility changes, applying an extra blur layer that overrides even the hover state.
 
-Combined with the hidden nonce (not displayed visually) and TTL expiry, this makes screenshot+OCR workflows ineffective — even if the blur were bypassed, the nonce is missing from the visual output.
+Combined with the hidden nonce (not displayed visually) and TTL expiry, this makes screenshot+OCR workflows ineffective — even if the blur were bypassed, the nonce is missing from the visual output. The `fullSeed` prop (`full-seed` attribute) turns this part off on purpose: use it only where a person should be able to solve from the screen, like a demo.
 
 > **Note:** AI agents are unaffected — they read challenge data from the DOM, not from the screen.
 
@@ -578,7 +578,7 @@ console.log(formatPipelineNL(challenge.visibleSeed, challenge.pipeline))
 
 Every operation has 3–4 distinct phrasings that are randomly selected on each call, so the display text varies unpredictably. Agents must parse the JSON `pipeline` (unaffected), while regex scraping of the visual text becomes unreliable.
 
-> **Tip:** The original programmatic functions `formatOperation` / `formatPipeline` remain unchanged — use them when you need a stable, deterministic format.
+> **Tip:** The original programmatic functions `formatOperation` / `formatPipeline` give one stable, deterministic format — use them when you need that. Since 1.2.0 a string argument prints as a JSON string literal: printable ASCII as before, `"` and `\` with a backslash, anything else as `\uXXXX`.
 
 ## Operations reference
 
@@ -628,6 +628,7 @@ Every operation has 3–4 distinct phrasings that are randomly selected on each 
 | `theme`      | `'light' \| 'dark'`               | `'light'`      | Color theme                                                      |
 | `size`       | `'compact' \| 'standard'`         | `'standard'`   | Widget size — `compact` for smaller footprint (320px)            |
 | `ttl`        | `number`                          | per-difficulty | Challenge time-to-live in ms (easy: 30s, medium: 20s, hard: 15s) |
+| `fullSeed`   | `boolean`                         | `false`        | Show the whole seed, nonce included (web component: `full-seed` attribute). Since 1.2.0. Off = the nonce stays off screen (anti-OCR); on = a person can solve from the screen, as in the demo's human-vs-agent duel |
 | `onVerified` | `(token) => void`                 | —              | Callback on successful verification                              |
 | `onError`    | `(error) => void`                 | —              | Callback on failed verification                                  |
 
@@ -901,6 +902,13 @@ pool.verifyAnswer(pub.id, answer)
 Python agents can solve these with `imrobot.execute_pipeline(seed + ":" + normalised_answer, pipeline)`. The normalisation is: trim, lower-case, single spaces, and a number word that is the whole answer becomes digits. Shared test vectors keep both languages in step (`test/fixtures/image-pipeline-vectors.json`).
 
 **Several images per challenge (since 1.1.0).** `pipeline: { imagesPerChallenge: 3 }` (1-5, default 1) issues three different pool images per challenge. The public challenge carries them all in `images` (in answer order; the first one is also in `imageUrl`). The agent answers every image, normalises each answer, joins them with `|` (`3|robot|banana`) and runs the pipeline on `seed + ':' + joined`. `solveImageChallenge(pub, ['3', 'robot', 'banana'])` and `computeImageAnswer` accept the array; in Python, `execute_pipeline(seed + ":" + "|".join(answers), pipeline)`. One wrong image fails the challenge. `getChallenge()` returns null while the pool holds fewer images than that. On the demo's pool, a blind guesser that knows the answer distribution per question type passes 20.9% of one-image challenges, 3.7% with two images and 0.5% with three (10,000 issued challenges each, `test/image-multi.test.ts`).
+
+**Choosing `ttlMs`.** The library default stays 60 s, because it can't know how fast your agents are. 60 s may be long enough for a person with a ready tool, such as a CyberChef recipe, to finish. The demo uses 20 s since 1.2.0. That figure comes from measurements on the live demo (2026-11-30), timing the whole loop: issue, fetch 3 images, look with a vision model, compute, verify.
+- claude-sonnet-5-5: p95 8.9 s.
+- claude-opus-5-5: slowest run 12.1 s.
+- An agent that reads the 3 images one call at a time: about 14 s.
+
+A person with a ready recipe still has to read 3 pictures, copy the seed, type the answers and set 2-3 random operations in order: about 24 s at best, by our estimate (we counted the steps; we did not time a person). Pick a window above your own agents' slowest loop, measured with the model and network you actually serve, and below that human floor. The demo's server takes `IMROBOT_DEMO_VISION_TTL_MS` (see [docs/demo-refresh/IMAGE_POOL.md](docs/demo-refresh/IMAGE_POOL.md) section 6).
 
 The built-in prompt templates cover a wider answer space since 1.1.0 (12 objects, 11 colours, 12 scenes, 16 words; counts easy 1-4, medium 2-9, hard 3-12), and a generated pool uses all six types by default.
 

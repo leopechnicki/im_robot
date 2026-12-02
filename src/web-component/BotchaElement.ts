@@ -15,7 +15,7 @@ import { setupScreenshotShield } from '../screenshot-shield'
  */
 export class ImRobotElement extends HTMLElement {
   static get observedAttributes() {
-    return ['difficulty', 'theme', 'ttl', 'size']
+    return ['difficulty', 'theme', 'ttl', 'size', 'full-seed']
   }
 
   private shadow: ShadowRoot
@@ -67,6 +67,16 @@ export class ImRobotElement extends HTMLElement {
     return v === 'compact' ? 'compact' : 'standard'
   }
 
+  /**
+   * `full-seed` attribute (since 1.2.0): show the whole seed (visible part +
+   * nonce) instead of only the visible part. Off by default: the hidden nonce
+   * is what defeats screenshot + OCR. Turn it on when a human is meant to be
+   * able to solve from the screen (a demo, a fair human-vs-agent duel).
+   */
+  get fullSeed(): boolean {
+    return this.hasAttribute('full-seed')
+  }
+
   connectedCallback() {
     this.challenge = generateChallenge({
       difficulty: this.difficulty,
@@ -96,6 +106,10 @@ export class ImRobotElement extends HTMLElement {
     if (!this.isConnected || !this.nodes) return
     if (name === 'theme' || name === 'size') {
       this.nodes.style.textContent = getStyles(this.theme, this.size)
+      return
+    }
+    if (name === 'full-seed') {
+      this.updateUI()
       return
     }
     if (name === 'difficulty' || name === 'ttl') {
@@ -342,7 +356,10 @@ export class ImRobotElement extends HTMLElement {
     const n = this.nodes
 
     // Update challenge text + JSON data attribute
-    n.challengeText.data = formatPipeline(this.challenge.visibleSeed, this.challenge.pipeline)
+    n.challengeText.data = formatPipeline(
+      this.fullSeed ? this.challenge.seed : this.challenge.visibleSeed,
+      this.challenge.pipeline,
+    )
     n.container.setAttribute('data-imrobot-challenge', JSON.stringify(this.challenge))
     n.challengeArea.classList.toggle('imrobot-challenge--shielded', this.shielded)
 
