@@ -258,9 +258,8 @@ describe('imrobot/next subpath export', () => {
     const pkg = await import('../package.json', { with: { type: 'json' } })
     const exportsMap = (pkg.default as { exports: Record<string, unknown> }).exports
     expect(exportsMap['./next']).toBeDefined()
-    const nextExport = exportsMap['./next'] as Record<string, string>
-    expect(nextExport.types).toBe('./dist/next/index.d.ts')
-    expect(nextExport.import).toBe('./dist/next/index.js')
-    expect(nextExport.require).toBe('./dist/next/index.cjs')
+    const nextExport = exportsMap['./next'] as Record<string, Record<string, string>>
+    expect(nextExport.import).toEqual({ types: './dist/next/index.d.ts', default: './dist/next/index.js' })
+    expect(nextExport.require).toEqual({ types: './dist/next/index.d.cts', default: './dist/next/index.cjs' })
   })
 })

@@ -4,6 +4,12 @@ name: Publish Python SDK
 # `py-v*` is pushed (e.g. `py-v0.8.0`). Auto Release pushes that tag on the
 # same commit as the npm tag `v<version>`: the JS and Python SDKs release in
 # lockstep (scripts/release-plan.mjs refuses to release on version drift).
+#
+# Nothing reaches PyPI (or TestPyPI) unless the release gate (release-gate.yml:
+# every implementation, every supported Node and Python) is green on the exact
+# commit being uploaded. A py-v* tag on an untested or failing commit stops at
+# the gate. The upload job builds the commit the gate tested (by sha) and
+# refuses if the tag was moved meanwhile.
 on:
   push:
     tags:
@@ -16,8 +22,17 @@ on:
         default: false
 
 jobs:
+  gate:
+    name: Release gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      ref: ${{ github.sha }}
+
   build-and-publish:
     name: Build + publish to PyPI
+    needs: gate
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -31,6 +46,23 @@ jobs:
         working-directory: python
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - name: Upload only the commit the gate tested
+        working-directory: .
+        env:
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [ -n "$SHA" ] || { echo "::error::the release gate returned no commit"; exit 1; }
+          HEAD_SHA=$(git rev-parse HEAD)
+          [ "$HEAD_SHA" = "$SHA" ] || { echo "::error::checked out $HEAD_SHA, the gate tested $SHA"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            git fetch --no-tags --force origin "+${GITHUB_REF}:${GITHUB_REF}"
+            TAG_SHA=$(git rev-parse "${GITHUB_REF}^{commit}")
+            [ "$TAG_SHA" = "$SHA" ] || { echo "::error::${GITHUB_REF_NAME} now points at ${TAG_SHA}, the gate tested ${SHA}: refusing to upload"; exit 1; }
+          fi
+          echo "::notice::uploading ${GITHUB_REF_NAME} = $SHA (release gate green)"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -53,6 +85,8 @@ jobs:
         run: python -m build
       - name: Validate metadata
         run: twine check dist/*
+      - name: Refuse to upload a banned provider (rule 11)
+        run: python ../scripts/banned_provider_check.py dist/imrobot-*.whl dist/imrobot-*.tar.gz
       - name: Publish to TestPyPI
         if: github.event_name == 'workflow_dispatch' && inputs.test-pypi
         uses: pypa/gh-action-pypi-publish@release/v1

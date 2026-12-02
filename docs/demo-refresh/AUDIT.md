@@ -1,5 +1,9 @@
 # Demo audit -- imrobot.vercel.app vs 0.9.1 (2026-11-29)
 
+> **Historical.** This audits the 0.9.1 page and was the input to [PLAN.md](PLAN.md). The page was rebuilt
+> in 1.0.0, so read the demo code for what is on it today. Findings confirmed fixed are marked
+> **Resolved** with the version.
+
 Captured in Chrome (Playwright, `channel=chrome`) at 1440x900 and 390x844, dark and light
 (`prefers-color-scheme`). Screenshots and raw metrics (`audit.json`, `*_first.png`, `*_full.png`,
 `*_imgdemo.png`, `comp_*.png`) are kept outside this repo.
@@ -15,7 +19,7 @@ Captured in Chrome (Playwright, `channel=chrome`) at 1440x900 and 390x844, dark 
 
 | # | What | Where |
 |---|---|---|
-| O1 | **None of the 0.9 agent side is on the page**: `passGate()` / `imrobot/agent`, `npx imrobot mcp`, Claude Agent SDK / LangChain / CrewAI tools, the Web Bot Auth signing client. The README leads with these; the demo only shows the widget side. | index.html hero, code tabs, features |
+| O1 | **Resolved in 1.0.0** (demo refresh, commit `fdcbce6`). At 0.9.1 the page had none of the agent side. It now has `passGate()` / `imrobot/agent` and Claude Agent SDK, LangChain, CrewAI and Web Bot Auth snippets (`demo/src/snippets.ts`, `demo/src/prompt.ts`), plus the `npx -y imrobot mcp` one-liner (`demo/index.html`). | index.html hero, code tabs, features |
 | O2 | **No Python at all** -- `pip install imrobot`, FastAPI `require_agent`, `pass_gate`. PyPI ships since 0.9.1. | index.html |
 | O3 | Timing gate (`minSolveMs` / `maxSolveMs`, `too_fast` / `too_slow`) and real `sha256` op (`sha256: true`) missing. | features, server tab |
 | O4 | Proof tokens are now real HS256 JWTs (jose / PyJWT verify them) -- the page still says "JWT-style"; docs.html says `alg: 'HMAC-SHA256'` and "JWT-like". | index.html features, docs.html Proof-of-Agent |
