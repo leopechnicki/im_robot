@@ -753,4 +753,15 @@ describe('gate wiring', () => {
     expect(needsOf(guard)).toContain('redteam')
     expect(guard).toContain('REDTEAM_RESULT')
   })
+
+  it('each caller red-teams the commit the release gate tested, the one that ships', () => {
+    // The shipping jobs check out needs.gate.outputs.sha (release-gate-wiring);
+    // a red-team job on github.sha / a tag name could test another commit.
+    for (const f of ['auto-release.yml', 'publish.yml', 'publish-python.yml']) {
+      const job = jobsOf(wf(f)).get('redteam') ?? ''
+      expect(job, f).toMatch(/^ {4}uses:\s*\.\/\.github\/workflows\/redteam\.yml/m)
+      expect(needsOf(job), f).toContain('gate')
+      expect(job, f).toContain('ref: ${{ needs.gate.outputs.sha }}')
+    }
+  })
 })
