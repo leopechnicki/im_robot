@@ -9,6 +9,7 @@ import {
   createNodeHandler,
   createVisionApi,
   createVisionHandlerFromDisk,
+  RECEIPT_HEADER,
   throttleKey,
   type ApiResponse,
   type PoolEntry,
@@ -59,19 +60,31 @@ function challenge(api: Api, op: 'challenge' | 'replay' = 'challenge') {
   return { res: r, c: body(r) }
 }
 
-/** Ground truth for an issued challenge, found by fetching its images. */
-function truth(api: Api, c: { images: { src: string }[] }): PoolEntry[] {
-  return c.images.map((im) => {
+/** Receipts of the images fetched so far, by challenge token (sent back with the answer). */
+const receiptsOf = new Map<string, string[]>()
+
+/** Ground truth for an issued challenge, found by fetching its images (keeps the receipts). */
+function truth(api: Api, c: { token: string; images: { src: string }[] }): PoolEntry[] {
+  const receipts: string[] = []
+  const entries = c.images.map((im) => {
     const r = api.handle({ method: 'GET', op: 'image', t: tokenOf(im.src), ip: IP })
     expect(r.status).toBe(200)
+    receipts.push(r.headers[RECEIPT_HEADER])
     const entry = bySha.get(sha(r.body as Buffer))
     expect(entry).toBeDefined()
     return entry!
   })
+  receiptsOf.set(c.token, receipts)
+  return entries
 }
 
-const verify = (api: Api, token: string, answer: string, ip = IP) =>
-  body(api.handle({ method: 'POST', op: 'verify', body: { token, answer }, ip }))
+const verify = (
+  api: Api,
+  token: string,
+  answer: string,
+  ip = IP,
+  receipts: string[] = receiptsOf.get(token) ?? [],
+) => body(api.handle({ method: 'POST', op: 'verify', body: { token, answer, receipts }, ip }))
 
 const flipAt = (s: string, i: number) => s.slice(0, i) + (s[i] === 'A' ? 'B' : 'A') + s.slice(i + 1)
 
@@ -276,6 +289,7 @@ describe('demo vision api: verify', () => {
   it('the showcase replay verifies with its recorded answers', () => {
     const { api } = setup()
     const { c } = challenge(api, 'replay')
+    truth(api, c)
     const seen = c.images.map((im: { recorded: { answer: string } }) => im.recorded.answer)
     for (const a of seen) expect(typeof a).toBe('string')
     expect(verify(api, c.token, solveImageChallenge(c, seen))).toMatchObject({
@@ -289,6 +303,7 @@ describe('demo vision api: verify', () => {
     let wins = 0
     for (let n = 0; n < 1_000; n++) {
       const { c } = challenge(api)
+      truth(api, c)
       const guess = n % 2 ? '1' : solveImageChallenge(c, ['1', '1', '1'])
       if (verify(api, c.token, guess).ok) wins++
     }
@@ -314,8 +329,11 @@ describe('demo vision api: throttle', () => {
 
   it('caps verify calls per IP per minute', () => {
     const { api } = setup({ verifyPerMinute: 2 })
-    for (let n = 0; n < 2; n++)
-      expect(verify(api, challenge(api).c.token, 'x').reason).toBe('wrong')
+    for (let n = 0; n < 2; n++) {
+      const { c } = challenge(api)
+      truth(api, c)
+      expect(verify(api, c.token, 'x').reason).toBe('wrong')
+    }
     expect(post(api).status).toBe(429)
   })
 
@@ -385,7 +403,11 @@ describe('demo vision api: helpers and the deployed bundle', () => {
   it('the deployed handler works from the real pool directory', async () => {
     const handler = createVisionHandlerFromDisk(poolDir, KEY_A)
     const call = async (method: string, url: string, b?: unknown) => {
-      const out = { statusCode: 0, body: '' as string | Buffer }
+      const out = {
+        statusCode: 0,
+        headers: {} as Record<string, string>,
+        body: '' as string | Buffer,
+      }
       await handler(
         { method, url, headers: { 'x-forwarded-for': '198.51.100.9' }, body: b },
         {
@@ -395,7 +417,9 @@ describe('demo vision api: helpers and the deployed bundle', () => {
           set statusCode(v: number) {
             out.statusCode = v
           },
-          setHeader: () => undefined,
+          setHeader: (k: string, v: string) => {
+            out.headers[k] = v
+          },
           end: (x?: string | Buffer) => {
             out.body = x ?? ''
           },
@@ -405,16 +429,19 @@ describe('demo vision api: helpers and the deployed bundle', () => {
     }
     const c = JSON.parse(String((await call('GET', '/api/vision?op=challenge')).body))
     const entries: PoolEntry[] = []
+    const receipts: string[] = []
     for (const im of c.images) {
       const r = await call('GET', im.src)
       expect(r.statusCode).toBe(200)
+      receipts.push(r.headers[RECEIPT_HEADER])
       entries.push(bySha.get(sha(r.body as Buffer))!)
     }
+    expect(receipts.every((r) => typeof r === 'string' && r.length > 20)).toBe(true)
     const answer = solveImageChallenge(
       c,
       entries.map((e) => e.answer),
     )
-    const v = await call('POST', '/api/vision?op=verify', { token: c.token, answer })
+    const v = await call('POST', '/api/vision?op=verify', { token: c.token, answer, receipts })
     expect(JSON.parse(String(v.body))).toMatchObject({ ok: true })
   })
 
@@ -447,13 +474,17 @@ describe('demo vision api: helpers and the deployed bundle', () => {
       return out
     }
     const c = JSON.parse(String((await call('GET', '/api/vision?op=challenge')).body))
-    const img = await call('GET', c.images[0].src)
-    expect(img.statusCode).toBe(200)
-    expect(img.headers['content-type']).toBe('image/webp')
+    const receipts: string[] = []
+    for (const im of c.images) {
+      const img = await call('GET', im.src)
+      expect(img.statusCode).toBe(200)
+      expect(img.headers['content-type']).toBe('image/webp')
+      receipts.push(img.headers[RECEIPT_HEADER])
+    }
     const v = await call(
       'POST',
       '/api/vision?op=verify',
-      JSON.stringify({ token: c.token, answer: '1' }),
+      JSON.stringify({ token: c.token, answer: '1', receipts }),
     )
     expect(JSON.parse(String(v.body))).toEqual({ ok: false, reason: 'wrong' })
   })

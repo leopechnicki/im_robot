@@ -100,8 +100,8 @@ Up to 1.0.0 the pool was bundled and the browser checked answers, so the page it
 |---|---|
 | `GET /api/vision?op=challenge` | 3 live images: questions, seed, pipeline, expiry, sealed token, sealed image links |
 | `GET /api/vision?op=replay` | 3 showcase images with the recorded model answers ("Watch an agent"); live challenges never use these 6 |
-| `GET /api/vision?op=image&t=…` | the webp for one link; each link works **once** and expires with its challenge |
-| `POST /api/vision?op=verify` | `{token, answer}` -> `{ok:true}` or `{ok:false, reason: wrong\|used\|expired\|invalid}`; **one answer per challenge**, right or wrong |
+| `GET /api/vision?op=image&t=…` | the webp for one link; each link works **once** and expires with its challenge; header `x-imrobot-receipt` = a sealed receipt for that image |
+| `POST /api/vision?op=verify` | `{token, answer, receipts}` -> `{ok:true}` or `{ok:false, reason: wrong\|used\|expired\|invalid\|unseen}`; **one answer per challenge**, right or wrong; `unseen` = not every image of the challenge was fetched (one receipt per image), so the answer is not even checked |
 
 Limits, stated plainly:
 

@@ -30,9 +30,20 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
+  # The red-team gate on the commit the release gate tested, before anything
+  # reaches PyPI.
+  redteam:
+    name: Red team
+    needs: gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/redteam.yml
+    with:
+      ref: ${{ needs.gate.outputs.sha }}
+
   build-and-publish:
     name: Build + publish to PyPI
-    needs: gate
+    needs: [gate, redteam]
     runs-on: ubuntu-latest
     environment:
       name: pypi

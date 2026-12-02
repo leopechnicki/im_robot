@@ -5,7 +5,8 @@
  * Since 1.1.0 the pool and the check live on the server (api/vision.js, source
  * demo/server/vision-api.ts). This file only ever sees the public challenge:
  * one-time image links, the questions, seed, pipeline and expiry. No answers.
- * A challenge takes one answer; after that it is spent.
+ * A challenge takes one answer; after that it is spent. Each image response
+ * carries a receipt; the answer goes back with all of them (no receipt, no check).
  */
 import { solveImageChallenge, type Operation } from 'imrobot/core'
 import { opChips, renderChain, replayChain, setChip } from './chips'
@@ -93,12 +94,12 @@ async function fetchChallenge(
   }
 }
 
-async function postVerify(token: string, answer: string): Promise<VerifyReply> {
+async function postVerify(token: string, answer: string, receipts: string[]): Promise<VerifyReply> {
   try {
     const res = await fetch(`${API}?op=verify`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token, answer }),
+      body: JSON.stringify({ token, answer, receipts }),
     })
     if (res.status === 429) return { ok: false, reason: 'throttled' }
     const data = (await res.json()) as VerifyReply
@@ -114,6 +115,7 @@ const NOT_OK: Record<string, string> = {
   used: 'That challenge was already answered. Take new images.',
   expired: 'Expired. That challenge is gone; the next one is fresh.',
   invalid: 'Our server no longer knows that challenge. Take new images.',
+  unseen: 'Our server never served those images to this page. Take new images.',
   throttled: 'Easy, robot. Too many tries from here; wait a minute.',
   network: "Couldn't reach our server, so that answer may not have counted. Take new images.",
 }
@@ -170,7 +172,12 @@ export async function startVision(section: HTMLElement): Promise<void> {
   }
 
   let state: State = 'loading'
-  let current: { c: PublicChallenge; deadline: number; total: number } | null = null
+  let current: {
+    c: PublicChallenge
+    deadline: number
+    total: number
+    receipts: string[]
+  } | null = null
   let selected = 0
   let ticker = 0
   let inView = false
@@ -275,19 +282,26 @@ export async function startVision(section: HTMLElement): Promise<void> {
     blobs = []
   }
 
-  /** Fetch every image exactly once (the links are single-use) into blob URLs. */
-  async function fetchImages(c: PublicChallenge): Promise<string[] | null> {
+  /**
+   * Fetch every image exactly once (the links are single-use) into blob URLs,
+   * keeping each response's receipt for the verify call.
+   */
+  async function fetchImages(
+    c: PublicChallenge,
+  ): Promise<{ urls: string[]; receipts: string[] } | null> {
     try {
-      const urls = await Promise.all(
+      const got = await Promise.all(
         c.images.map(async (im) => {
           const res = await fetch(im.src, { cache: 'no-store' })
           if (!res.ok) throw new Error(String(res.status))
+          const receipt = res.headers.get('x-imrobot-receipt')
+          if (!receipt) throw new Error('no receipt')
           const blob = await res.blob()
           if (blob.type !== 'image/webp') throw new Error(blob.type)
-          return URL.createObjectURL(blob)
+          return { url: URL.createObjectURL(blob), receipt }
         }),
       )
-      return urls
+      return { urls: got.map((g) => g.url), receipts: got.map((g) => g.receipt) }
     } catch {
       return null
     }
@@ -353,14 +367,14 @@ export async function startVision(section: HTMLElement): Promise<void> {
       return null
     }
     const total = got.expiresAt - got.issuedAt
-    current = { c: got, deadline: Date.now() + total, total }
-    const urls = await fetchImages(got)
+    current = { c: got, deadline: Date.now() + total, total, receipts: [] }
+    const fetched = await fetchImages(got)
     if (mine !== seq) {
-      urls?.forEach((u) => URL.revokeObjectURL(u))
+      fetched?.urls.forEach((u) => URL.revokeObjectURL(u))
       return null
     }
     dropBlobs()
-    if (!urls) {
+    if (!fetched) {
       current = null
       // Links are single-use and tied to the instance that issued them; one
       // fresh challenge usually fixes a failed load.
@@ -369,7 +383,8 @@ export async function startVision(section: HTMLElement): Promise<void> {
       say('danger', "Couldn't load the images. Try new ones.")
       return null
     }
-    blobs = urls
+    blobs = fetched.urls
+    current.receipts = fetched.receipts
     renderChallenge(got)
     select(0)
     img.hidden = false
@@ -400,7 +415,7 @@ export async function startVision(section: HTMLElement): Promise<void> {
     off(newBtn, true)
     input.readOnly = true
     const mine = seq
-    const reply = await postVerify(current.c.token, value)
+    const reply = await postVerify(current.c.token, value, current.receipts)
     if (mine !== seq) return // a newer challenge took over meanwhile
     if (reply.ok) {
       setState('right')
@@ -448,7 +463,7 @@ export async function startVision(section: HTMLElement): Promise<void> {
 
     input.value = out
     const mine = seq
-    const reply = await postVerify(c.token, out)
+    const reply = await postVerify(c.token, out, current?.receipts ?? [])
     if (mine !== seq) return
     setState('agent-done')
     if (reply.ok) {
