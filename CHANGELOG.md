@@ -24,6 +24,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the HTML pages or the test fixtures, and that no image file is named after an answer; plays 10,000 challenges per
   attack (always "1", the best constant, uniform random) against the duel verifier and the demo server with a 2%
   ceiling each; replays and expires tokens; and answers without fetching the images.
+- **Release gate: nothing is published unless every implementation passed on that exact commit.**
+  - `.github/workflows/release-gate.yml` runs on every pull request, on main, and before each release. It runs:
+    - the CI and Python SDK suites;
+    - the packed npm package on Node 20/22/24;
+    - the built wheel and sdist on Python 3.9–3.13 (plus macOS and Windows), each extra on its own;
+    - the rule-11 scan.
+    Its last job, "Release gate", is green only when every other job succeeded.
+  - npm (`publish.yml`), PyPI (`publish-python.yml`) and Auto Release (tags and the GitHub release) each run the gate first and `need` it.
+  - They then publish the commit the gate tested, by sha. If the tag was moved in the meantime, they refuse.
+  - A `py-v*` tag on a failing commit stops at the gate and uploads nothing.
+  - `publish.yml` has a `dry-run` input: it runs the gate and every publish step, but uploads nothing.
+  - `test/release-gate-wiring.test.ts` fails the build when any job that publishes, tags or holds publishing
+    credentials could run without the gate.
+- **Release-gate test matrix** (CI only, nothing shipped changes):
+  - `scripts/consumer-smoke.mjs` installs the packed tarball in a clean project and checks:
+    - every exports entry through ESM and CJS;
+    - types under node10 / node16 / bundler;
+    - React / Vue / Svelte SSR from the package, and the web component under jsdom;
+    - real Hono and Next apps;
+    - the `imrobot` CLI, including `imrobot mcp` over stdio;
+    - the examples (typechecked, and `pass-gate.ts` run against `demo-site.ts`).
+  - `python/scripts/wheel_smoke.py` installs the built wheel and sdist into a fresh venv for each extra and exercises it.
+  - `scripts/banned_provider_check.py` scans the source, the npm pack, the wheel and the sdist.
+  - `test/api-vision-entry.test.ts` runs the deployed Vercel function `api/vision.js`.
+
+### Changed
+
+- **`RedisReplayStore.resetAsync()` no longer blocks Redis.** It used one `KEYS <prefix>*` call, which walks the
+  whole keyspace in a single blocking command. It now walks it with a cursor (`SCAN ... MATCH <prefix>* COUNT 100`)
+  and deletes each page with one `DEL`. Glob characters in `keyPrefix` are escaped, so a prefix such as `app[1]:`
+  only resets its own keys. If you pass your own client instead of ioredis, `RedisLike` now needs
+  `scan(cursor, 'MATCH', pattern, 'COUNT', count)` instead of `keys(pattern)`, and its `del` must accept several
+  keys in one call. ioredis already has both.
+
+### Fixed
+
+- **CommonJS TypeScript consumers under `moduleResolution: node16` / `nodenext`.** Each typed `exports` entry now has
+  nested `import` / `require` conditions with their own types (`.d.ts` for ESM, `.d.cts` for CJS). Before this,
+  `import x = require('imrobot/server')` in a `.cts` file failed with TS1471, because a single top-level `types` in
+  a `"type": "module"` package made the CJS types look like ESM. Runtime files are unchanged.
 
 ## [1.1.0] - 2026-11-30
 

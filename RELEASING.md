@@ -25,6 +25,31 @@ under the same version number.
      (`publish-python.yml`, PyPI trusted publishing) and checks that PyPI serves the version,
    - opens the `chore: bump version to X.Y.(Z+1)` PR for the next cycle.
 
+## The release gate
+
+Nothing is tagged or published unless **Release gate**
+(`.github/workflows/release-gate.yml`) is green on the exact commit being
+shipped. It runs every implementation imrobot ships on that one commit:
+
+- CI (Node 20/22/24) and the Python SDK suite (3.9-3.13 on Linux, macOS, Windows),
+- the packed npm tarball installed in a clean project: every `exports` entry as
+  ESM and CJS, the TypeScript resolutions, React/Vue/Svelte/web component, real
+  Hono and Next, the CLI and `imrobot mcp`, the examples,
+- the built wheel and sdist in fresh venvs, each extra on its own,
+- the rule-11 banned-provider scan over the source, the npm pack, the wheel and
+  the sdist.
+
+Auto Release, Publish to npm and Publish Python SDK each call the gate and
+`need` it. Their tag and publish steps check out the commit the gate returned,
+and refuse if the tag now points somewhere else. `publish.yml` has a `dry-run`
+input (`npm publish --dry-run`, nothing uploaded) for trying the path by hand.
+
+The gate runs up to three times per release: once in Auto Release, once in each
+publish workflow. If a flake turns the second or third run red after the tag
+already exists, nothing is uploaded and Auto Release goes red. Re-run the
+failed publish workflow for that tag, or let the next Auto Release finish it
+(see below).
+
 ## What the colours mean
 
 | Auto Release | Meaning |

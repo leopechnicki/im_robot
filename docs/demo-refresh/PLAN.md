@@ -1,5 +1,9 @@
 # PLAN -- demo refresh + image pool + image captcha
 
+> **Historical.** This is the plan for the demo refresh that shipped in 1.0.0. The 1.1.0 hardening changed
+> parts of it (see Criterion 16 below). Where this file and the code or [IMAGE_POOL.md](IMAGE_POOL.md)
+> disagree, the code and IMAGE_POOL.md are right.
+
 Request (2026-11-26): "update imrobot demo page. Maybe we can improve our image generation and
 image captcha". Inputs: [AUDIT.md](AUDIT.md) (findings O*, B*, L*), Nova's ranking (below),
 Iris's design [DESIGN.md](DESIGN.md). Launch traffic arrives Thu 2026-12-03.
@@ -25,11 +29,12 @@ How the plan answers Nova's added MUSTs:
   pool verification run in IMAGE_POOL.md), shown as "recorded"; the pipeline step then runs live
   (`solveImageChallenge`, measured ms). The visitor can also type what they see and run only the pipeline.
 - Criterion 15: one TTL rule for image pipeline mode (see B, "TTL") -- **[Ax 4]**.
-- Criterion 16 (no plaintext ground truth in the payload) -- **partially declined, with reason**: the
-  demo is a static site that verifies in the browser, so the answer key is in the client somewhere;
-  hiding it would be theatre. What we do: no answer in the DOM, in "What the agent sees" or in
-  `getPublicChallenge()` (tested, see Verify); the card says the demo verifies in your browser and that
-  production keeps the pool and `verifyAnswer` on the server.
+- Criterion 16 (no plaintext ground truth in the payload) -- **superseded in 1.1.0**. Revision 2
+  partially declined it because the 1.0.0 demo verified in the browser. Since 1.1.0 the demo's server
+  function (`api/vision.js`, source `demo/server/vision-api.ts`) holds the manifest and checks every
+  answer, and `test/demo-dist-leak.test.ts` fails CI if any pool string reaches the built site. Details:
+  [IMAGE_POOL.md](IMAGE_POOL.md) section 8. Still true from revision 2: no answer in the DOM, in "What
+  the agent sees" or in `getPublicChallenge()`.
 - A5: manifest committed with prompt, seed, model, both blind reads; prompts contain no people, brands
   or trademarks.
 
