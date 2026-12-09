@@ -259,5 +259,13 @@
     "typescript-eslint": "^8.0.0",
     "vitest": "^4.1.12",
     "vue": "^3.4.0"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "^14.0.9"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.8"
+    }
   }
 }

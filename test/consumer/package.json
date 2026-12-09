@@ -17,5 +17,10 @@
     "typescript": "^5.3.0",
     "vue": "^3.4.0",
     "zod": "^4.0.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    }
   }
 }
