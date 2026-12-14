@@ -12,8 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Image receipts, a duel a person can win, and a release gate.** The demo's image challenges now need a sealed
 receipt for every image before an answer is checked, the widgets can show the full seed (`fullSeed`), and nothing
 is published to npm or PyPI unless every implementation and the red-team gate passed on that exact commit.
-The public API is unchanged and nothing was removed. One interface changed: a custom `RedisLike` client needs
-`scan` instead of `keys` (ioredis already has it); see "Changed". The package still has no runtime dependencies.
+Nothing was removed, and the API is unchanged for ioredis users. One exported interface changed: a hand-written
+`RedisLike` client needs `scan` instead of `keys` and a `del` that takes several keys (ioredis already has both);
+see "Changed". The package still has no runtime dependencies.
 
 ### Security
 
